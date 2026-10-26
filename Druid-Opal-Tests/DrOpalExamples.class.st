@@ -183,6 +183,15 @@ DROpalExamples >> fillMask: anObject [
 ]
 
 { #category : 'as yet unclassified' }
+DROpalExamples >> inlineMethodWithSuper [
+
+	| random |
+	random := Random seed: 42.
+	random := Random seed: 42.
+	^ random seed
+]
+
+{ #category : 'as yet unclassified' }
 DROpalExamples >> methodBlockConstant [
 	"a constant block closure"
 	

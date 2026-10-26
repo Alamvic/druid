@@ -32,8 +32,14 @@ DRTypeSystem >> receiverTypes: aDRMessageSend [
 { #category : 'asserting' }
 DRTypeSystem >> shouldIgnore: aMethodNode [
 
-	^ aMethodNode isPrimitive or: [
-		aMethodNode sourceCode includesSubstring: #subclassResponsibility ]
+	aMethodNode isPrimitive ifTrue: [ ^ true ].
+
+	(aMethodNode sourceCode includesSubstring: #subclassResponsibility)
+		ifTrue: [ ^ true ].
+
+	aMethodNode superMessages ifNotEmpty: [ ^ true ].
+
+	^ false
 ]
 
 { #category : 'as yet unclassified' }

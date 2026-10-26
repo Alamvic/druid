@@ -64,7 +64,7 @@ DRBytecodeGeneratorTest >> assertCompilationFor: aSelector fromClass: aClass [
 	| compiledMethod expectedMethod |
 	expectedMethod := aClass >> aSelector.
 	compiledMethod := self compileSelector: aSelector fromClass: aClass.
-	
+
 	self assert: compiledMethod equalsResult: expectedMethod
 ]
 
@@ -479,6 +479,12 @@ DRBytecodeGeneratorTest >> testMethodEmptyIf [
 DRBytecodeGeneratorTest >> testMethodInline [
 
 	self assertCompilationFor: #basicInlineMethod fromClass: DROpalExamples
+]
+
+{ #category : 'vrac' }
+DRBytecodeGeneratorTest >> testMethodInlineAvoidSuperCalls [
+
+	self assertCompilationFor: #inlineMethodWithSuper fromClass: DROpalExamples
 ]
 
 { #category : 'vrac' }
