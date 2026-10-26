@@ -488,6 +488,12 @@ DRBytecodeGeneratorTest >> testMethodInlineBlockTwoOuterScopes [
 ]
 
 { #category : 'vrac' }
+DRBytecodeGeneratorTest >> testMethodInlineCollisionVariable [
+
+	self assertCompilationFor: #collisionInlineMethod fromClass: DROpalExamples
+]
+
+{ #category : 'vrac' }
 DRBytecodeGeneratorTest >> testMethodInlineFailsWithUnresolvedNonLocalReturns [
 
 	| inline |
