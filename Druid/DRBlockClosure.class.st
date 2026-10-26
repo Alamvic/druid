@@ -123,6 +123,12 @@ DRBlockClosure >> opcode [
 	^ 'DRBlock ', blockNode asString 
 ]
 
+{ #category : 'operands' }
+DRBlockClosure >> operandAt: anInteger put: aValue [ 
+	1halt.
+	^ super at: anInteger put: aValue
+]
+
 { #category : 'accessing' }
 DRBlockClosure >> outerContext [
 
@@ -152,6 +158,17 @@ DRBlockClosure >> pushFrame: frame In: interpreter receiver: aReceiver [
 
 "self operands ifNotEmpty: [ 1halt ]."
 	super pushFrame: frame In: interpreter receiver: aReceiver
+]
+
+{ #category : 'replacing' }
+DRBlockClosure >> replaceOperand: anOperand by: anotherOperand [
+
+	| key |
+	"TODO: Improve this code for border cases and confirm this decision"
+	key := outerTemporaries keyAtValue: anOperand.
+	outerTemporaries at: key put: anotherOperand.
+
+	^ super replaceOperand: anOperand by: anotherOperand
 ]
 
 { #category : 'SCCP' }
