@@ -27,7 +27,16 @@ DRMethodIRGenerator >> addAssignmentInstructionFrom: anAssignmentNode instructio
 		store scope: scope.
 		load scope: scope ].
 
-	^ store
+	^ load
+]
+
+{ #category : 'execution state' }
+DRMethodIRGenerator >> addFrameReturn: aDRStackFrame [
+
+	| return |
+	return := super addFrameReturn: aDRStackFrame.
+	self scope returnInstruction: return.
+	^ return
 ]
 
 { #category : 'building' }
@@ -36,6 +45,7 @@ DRMethodIRGenerator >> blockClosureFor: aRBBlockNode [
 	| allTemporaries block |
 	"Block closures could access to all temporaries, optimize it later"
 	allTemporaries := self temporariesFor: aRBBlockNode.
+
 	block := self
 		         addInstructionFrom: aRBBlockNode
 		         instructionKind: DRBlockClosure
@@ -44,6 +54,7 @@ DRMethodIRGenerator >> blockClosureFor: aRBBlockNode [
 	^ block
 		blockNode: aRBBlockNode;
 		outerContext: self topFrame;
+		outerTemporaries: allTemporaries;
 		yourself
 ]
 
@@ -100,6 +111,15 @@ DRMethodIRGenerator >> initializeIR [
 ]
 
 { #category : 'initialization' }
+DRMethodIRGenerator >> initializePragma: pragmas [
+
+	| instr |
+	instr := self currentBasicBlock initializePragma.
+	instr pragmas: pragmas.
+	pragmas do: [ :each | each acceptVisitor: self].
+]
+
+{ #category : 'initialization' }
 DRMethodIRGenerator >> initializeScope [
 	
 	^ self currentBasicBlock initializeScope: self scope.
@@ -119,16 +139,12 @@ DRMethodIRGenerator >> initializeSpecialCases [
 { #category : 'inline' }
 DRMethodIRGenerator >> inlineGenerator [
 
-	| newIRGenerator |
-	newIRGenerator := DRMethodIRGeneratorInline new
-		                  controlFlowGraph: controlFlowGraph;
-		                  typeSystem: typeSystem;
-		                  outerScope: self scope;
-		                  yourself.
-
-	newIRGenerator executionState: executionState copy.
-	newIRGenerator generateScope.
-	^ newIRGenerator
+	^ DRMethodIRGeneratorInline new
+		  controlFlowGraph: controlFlowGraph;
+		  typeSystem: typeSystem;
+		  outerScope: self scope;
+		  generateScope;
+		  yourself
 ]
 
 { #category : 'interpreting' }
@@ -138,11 +154,17 @@ DRMethodIRGenerator >> interpretAssignmentNode: aRBAssignmentNode [
 	value := self visitOperand: aRBAssignmentNode value.
 
 	aRBAssignmentNode variable binding isInstanceVariable ifTrue: [
+		| receiver |
+		"Push self, and pop it.
+		We need it as a data dependency to the load inst var only."
+		receiver := self visitSelfNode: aRBAssignmentNode.
+		self popOperand.
+		
 		^ self
 			  addAssignmentInstructionFrom: aRBAssignmentNode
 			  instructionKind: DRStoreInstanceVariable
 			  operands: {
-					  self receiver.
+					  receiver.
 					  aRBAssignmentNode variable binding index asDRValue.
 					  value } ].
 
@@ -159,9 +181,9 @@ DRMethodIRGenerator >> interpretAssignmentNode: aRBAssignmentNode [
 			| result |
 			result := self
 				          addAssignmentInstructionFrom: aRBAssignmentNode
-				          instructionKind: DRStoreTemporaryVariable
+				          instructionKind: DRBCStoreTemporaryVariable
 				          operands: {
-						          aRBAssignmentNode variable name asDRValue.
+						          aRBAssignmentNode variable name.
 						          value }.
 
 			(self hasTemporary: aRBAssignmentNode variable name) ifTrue: [
@@ -177,11 +199,15 @@ DRMethodIRGenerator >> interpretAssignmentNode: aRBAssignmentNode [
 ]
 
 { #category : 'as yet unclassified' }
-DRMethodIRGenerator >> interpretCode: aDRMethod receiver: aReceiver [ 
+DRMethodIRGenerator >> interpretCode: aDRMethod maybeClosure: maybeClosure [ 
 	
 	self setupCFGScope: aDRMethod codeNode.
 	
-	self pushFrameForCode: aDRMethod receiver: aReceiver.
+	(aDRMethod codeNode isMethod and: [ aDRMethod codeNode pragmas isNotEmpty ]) ifTrue: [
+		self initializePragma: aDRMethod codeNode pragmas.
+	].
+	
+	self pushFrameForCode: aDRMethod receiver: maybeClosure.
 	aDRMethod executeOn: self.
 	
 	^ self popFrame.
@@ -205,15 +231,17 @@ DRMethodIRGenerator >> interpretCode: aDRCode receiver: aReceiver arguments: arg
 { #category : 'as yet unclassified' }
 DRMethodIRGenerator >> interpretInlinedBlockBody: aRBBlockNode [
 	
-	aRBBlockNode scope tempVector ifNotEmpty: [ | inlineGenerator  |
-		"case where the inlined block defines a scape temporary"
+	aRBBlockNode scope tempVector ifNotEmpty: [ | inlineGenerator |
+		"case when the inlined block uses outer variables.
+		  - We use an inline generator to manage block's scope variables
+		  - We copy the state to continue the interpretation from here"
 		inlineGenerator := self inlineGenerator
+			                   executionState: executionState copy;
 			                   numberOfArguments: aRBBlockNode arguments size;
+			                   setupCFGScope: aRBBlockNode;
 			                   yourself.
-
 		"Jump to inlining block"
 		self currentBasicBlock jumpTo: inlineGenerator newBasicBlock.
-		inlineGenerator setupCFGScope: aRBBlockNode.
 		inlineGenerator initializeScope.
 		inlineGenerator interpretBlockBody: aRBBlockNode.
 
@@ -239,6 +267,7 @@ DRMethodIRGenerator >> interpretInlinedCode: code receiver: receiver arguments: 
 	| inlineGenerator lastFrame |
 	inlineGenerator := self inlineGenerator
 		                   numberOfArguments: arguments size;
+		                   executionState: executionState copy;
 		                   yourself.
 
 	"Jump to inlining block"
@@ -249,9 +278,9 @@ DRMethodIRGenerator >> interpretInlinedCode: code receiver: receiver arguments: 
 		             receiver: receiver
 		             arguments: arguments.
 
-	"Jump back and restore the state"
+	"Jump back and push return value"
 	inlineGenerator currentBasicBlock jumpTo: self newBasicBlock.
-	self executionState: inlineGenerator executionState.
+	self pushOperand: lastFrame returnValue.
 
 	^ lastFrame
 ]
@@ -263,8 +292,8 @@ DRMethodIRGenerator >> interpretTemporaryVariable: aRBVariableNode [
 	scope := self lookupScopeDefiningVariable: aRBVariableNode.
 	loadTemp := self
 		            addInstructionFrom: aRBVariableNode
-		            instructionKind: DRLoadTemporaryVariable
-		            operands: { aRBVariableNode name asDRValue }.
+		            instructionKind: DRBCLoadTemporaryVariable
+		            operands: { aRBVariableNode name }.
 	loadTemp scope: scope.
 	^ loadTemp
 ]
@@ -298,7 +327,7 @@ DRMethodIRGenerator >> messageSendInstructionFor: aRBMessageNode receiver: recei
 		               receiver: receiver
 		               arguments: arguments
 		               method: method.
-	instruction inlineGenerator scope node: instruction.
+	instruction parentScope: self scope.
 	^ instruction
 ]
 
@@ -318,12 +347,10 @@ DRMethodIRGenerator >> newScope [
 
 ]
 
-{ #category : 'accessing' }
-DRMethodIRGenerator >> numberOfArguments: aValue [ 
-	
-	super numberOfArguments: aValue.
-"	0 to: numberOfArguments - 1 do: [ :i |
-		self push: (self currentBasicBlock loadArgument: i) ]"
+{ #category : 'building' }
+DRMethodIRGenerator >> nullValue [
+
+	^ nil asDRValue 
 ]
 
 { #category : 'accessing' }
@@ -408,11 +435,12 @@ DRMethodIRGenerator >> scope: aDRScope [
 ]
 
 { #category : 'as yet unclassified' }
-DRMethodIRGenerator >> setupCFGScope: aCodeNode [ 
-	
+DRMethodIRGenerator >> setupCFGScope: aCodeNode [
+
+	self numberOfArguments: aCodeNode numArgs.
 	self ir scope
 		addArgumentVariables: (aCodeNode arguments collect: #variable);
-		addTempVariables: (aCodeNode temporaries collect: [:temp | temp variable originalVar]);
+		addTempVariables: (aCodeNode temporaries collect: [ :temp | temp variable originalVar ]);
 		node: aCodeNode
 ]
 
@@ -446,12 +474,12 @@ DRMethodIRGenerator >> visitArgumentVariableNode: aRBVariableNode [
 
 		"TODO: Avoid Nulls here (do not initialize)"
 		value simpleConstantFold asDRValue isNullValue ifFalse: [
-			^ self pushOperand: value ] ].
+			^ self addCopy: aRBVariableNode with: value ] ].
 
 	loadArg := self
 		           addInstructionFrom: aRBVariableNode
-		           instructionKind: DRLoadArgument
-		           operands: { aRBVariableNode variable index asDRValue }.
+		           instructionKind: DRBCLoadArgument
+		           operands: { aRBVariableNode variable index }.
 
 	loadArg argName: aRBVariableNode name.
 	loadArg scope: (self lookupScopeDefiningVariable: aRBVariableNode).
@@ -502,12 +530,44 @@ DRMethodIRGenerator >> visitGlobalVariableNode: aRBVariableNode [
 { #category : 'visiting' }
 DRMethodIRGenerator >> visitInstanceVariableNode: aRBVariableNode [
 
+	| receiver |
+	"Push self, and pop it.
+	We need it as a data dependency to the load inst var only."
+	receiver := self visitSelfNode: aRBVariableNode.
+	self popOperand.
+
 	self
 		addInstructionFrom: aRBVariableNode
 		instructionKind: DRLoadInstanceVariable
 		operands: { 
-				self topFrame receiver.
+				receiver.
 				aRBVariableNode variable index asDRValue }
+]
+
+{ #category : 'visiting' }
+DRMethodIRGenerator >> visitPragmaNode: aPragmaNode [
+	
+	"Nothing yet"
+	"if the pragma defines an error variable, we need to declare a temp and add it to scope"
+	
+	
+]
+
+{ #category : 'visiting' }
+DRMethodIRGenerator >> visitSelfNode: aRBVariableNode [
+	"Push a new self instruction bound to the current init instruction"
+
+	^ (self topFrame homeFrame receiverWithState: executionState)
+		  ifNil: [ 
+			self
+				addInstructionFrom: aRBVariableNode
+				instructionKind: DRBCLoadReceiver
+				operands: { self scope initInstruction } ]
+		  ifNotNil: [ 
+			| operand |
+			operand := self topFrame homeFrame receiverWithState: executionState.
+			self pushOperand: operand.
+			operand ]
 ]
 
 { #category : 'visiting' }

@@ -32,7 +32,7 @@ DRBytecodeBlockGenerator >> compileBlockFrom: aDRControlFlowGraph withScope: aSc
 DRBytecodeBlockGenerator >> generateTargetASTFromIR: aDRControlFlowGraph [
 	
 	aDRControlFlowGraph reversePostOrderBlocks do: [ :block |
-		self visitBlock: block ].
+		self visitBasicBlock: block ].
 	
 
 ]
@@ -65,8 +65,8 @@ DRBytecodeBlockGenerator >> interpretInitializeScope: scope [
 DRBytecodeBlockGenerator >> isResultInstruction: aDRInstruction [
 
 	^ aDRInstruction users isEmpty or: [
-			  aDRInstruction isStore and: [
-				  aDRInstruction users anySatisfy: [ :i | i isReturn not ] ] ]
+			  (aDRInstruction isStore and: [ aDRInstruction users anySatisfy: [ :i | i isReturn not ] ]) or: [
+				  aDRInstruction class = DRInitializeScope ] ]
 ]
 
 { #category : 'ir-to-target' }
@@ -79,7 +79,8 @@ DRBytecodeBlockGenerator >> visitBlockReturn: aDBlockRReturn [
 { #category : 'ir-to-target' }
 DRBytecodeBlockGenerator >> visitReturn: aDRReturn [ 
 
-	blockScope wasMethodInlined ifTrue: [ 
+	"Non-local returns can only jump to the end of the method"
+	aDRReturn scope = blockScope rootScope ifFalse: [
 		Error signal: 'Non-local return on inlined method breaks the semantics' ].
 
 	super visitReturn: aDRReturn

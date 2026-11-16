@@ -38,7 +38,7 @@ DRBytecodeGenerator >> generateJump: aDRBranch [
 DRBytecodeGenerator >> generateTargetASTFromIR: aDRControlFlowGraph methodName: selector [
 
 	aDRControlFlowGraph reversePostOrderBlocks do: [ :block |
-		self visitBlock: block ]
+		self visitBasicBlock: block ]
 ]
 
 { #category : 'initialization' }
@@ -79,13 +79,15 @@ DRBytecodeGenerator >> interpretInitializeScope: scope [
 { #category : 'testing' }
 DRBytecodeGenerator >> isResultInstruction: aDRInstruction [
 
-	^ aDRInstruction users isEmpty or: [ aDRInstruction isStore ]
+	^ aDRInstruction users isEmpty
+		or: [ aDRInstruction isStore
+			or: [ aDRInstruction class = DRInitializeScope ] ]
 ]
 
 { #category : 'testing' }
 DRBytecodeGenerator >> isSelf: aDRInstruction [
 
-	^ aDRInstruction simpleConstantFold asDRValue isInterpreterValue .
+	^ aDRInstruction simpleConstantFold asDRValue isLoadReceiver
 ]
 
 { #category : 'jump' }
@@ -119,7 +121,8 @@ DRBytecodeGenerator >> sendMessage: selector fromInstruction: aDRInstruction [
 		ifNotNil: [ :behavior |  builder send: selector toSuperOf: behavior ].
 
 	aDRInstruction isConditionalBranch ifFalse: [
-		aDRInstruction users ifEmpty: [ builder popTop ] ]
+		aDRInstruction users ifEmpty: [ 
+			builder popTop ] ]
 ]
 
 { #category : 'building' }
@@ -160,6 +163,22 @@ DRBytecodeGenerator >> visitArrayNode: aDRArrayNode [
 	builder pushConsArray: aDRArrayNode operands size
 ]
 
+{ #category : 'ir-to-target' }
+DRBytecodeGenerator >> visitBasicBlock: aDRBasicBlock [
+
+	aDRBasicBlock hasPredecessors ifTrue: [
+		| label |
+		"Somebody will jump to me, set a target"
+		label := self labelBlock: aDRBasicBlock.
+		aDRBasicBlock predecessors do: [ :pred |
+			pred endInstruction isBackJump
+				ifTrue: [ builder jumpBackTarget: label ]
+				ifFalse: [ builder jumpAheadTarget: label ] ] ].
+
+	aDRBasicBlock instructionsDo: [ :i |
+		(self isResultInstruction: i) ifTrue: [ i acceptVisitor: self ] ]
+]
+
 { #category : 'visiting' }
 DRBytecodeGenerator >> visitBitAnd: aDRBitAnd [ 
 
@@ -179,22 +198,6 @@ DRBytecodeGenerator >> visitBitShift: aDRBitShift [
 ]
 
 { #category : 'ir-to-target' }
-DRBytecodeGenerator >> visitBlock: aDRBasicBlock [
-
-	aDRBasicBlock hasPredecessors ifTrue: [
-		| label |
-		"Somebody will jump to me, set a target"
-		label := self labelBlock: aDRBasicBlock.
-		aDRBasicBlock predecessors do: [ :pred |
-			pred endInstruction isBackJump
-				ifTrue: [ builder jumpBackTarget: label ]
-				ifFalse: [ builder jumpAheadTarget: label ] ] ].
-
-	aDRBasicBlock instructionsDo: [ :i |
-		(self isResultInstruction: i) ifTrue: [ i acceptVisitor: self ] ]
-]
-
-{ #category : 'ir-to-target' }
 DRBytecodeGenerator >> visitBlockClosure: aDRBlockClosure [
 
 	| compiledBlock blockCFG blockBytecodeGenerator copiedValues |
@@ -205,8 +208,9 @@ DRBytecodeGenerator >> visitBlockClosure: aDRBlockClosure [
 	blockCFG applyOptimisation: DRBranchCollapse new.
 	blockCFG applyOptimisation: DRPhiSimplication new.
 	blockCFG applyOptimisation: (DRSCCP then: DRDeadCodeElimination).
-	"blockCFG applyOptimisation: DRCleanTemporaryInstructions new."
+	DRBreakCriticalEdges new applyTo: blockCFG.
 	DRLocalVariableInstructionScheluder new applyTo: blockCFG.
+	blockCFG applyOptimisation: DRCleanInlinedClosures new.
 	blockCFG applyOptimisation: DRCleanScopes new.
 	blockCFG applyOptimisation: DRDeadCodeElimination new.
 	
@@ -283,17 +287,21 @@ DRBytecodeGenerator >> visitGreaterThan: aDRGreaterThanComparison inBranch: aDRB
 	self sendMessage: #> fromInstruction: aDRBranchIfCondition
 ]
 
+{ #category : 'API' }
+DRBytecodeGenerator >> visitInitializePragma: aDRInitializePragma [ 
+	
+	builder irPrimitive: aDRInitializePragma primitiveFromPragma .
+
+	aDRInitializePragma pragmas do: [ :each | 
+		each acceptVisitor: self .
+		"TO DO: if the pragma is a primitive that defines an error variable, we need to store error value"
+	].
+]
+
 { #category : 'visiting' }
 DRBytecodeGenerator >> visitInitializeScope: aDRInitializeScope [ 
 
 	self interpretInitializeScope: aDRInitializeScope scope
-]
-
-{ #category : 'ir-to-target' }
-DRBytecodeGenerator >> visitInterpreterValue: aDRInterpreterValue [ 
-
-	self flag: #TODO. "It is always self ?"
-	builder pushReceiver
 ]
 
 { #category : 'ir-to-target' }
@@ -346,6 +354,24 @@ DRBytecodeGenerator >> visitLoadLiteralVariable: aDRLoadLiteralVariable [
 	builder pushLiteralVariable: aDRLoadLiteralVariable operand1 value
 ]
 
+{ #category : 'visiting' }
+DRBytecodeGenerator >> visitLoadReceiver: aDRLoadReceiver [ 
+	
+	"We write the receiver as pushSelf only we are on the toplevel scope.
+	Otherwise this instruction should have been transformed before to another expression"
+	self assert: aDRLoadReceiver operand1 scope homeScope == aDRLoadReceiver controlFlowGraph scope homeScope.
+
+	builder pushReceiver
+]
+
+{ #category : 'visiting' }
+DRBytecodeGenerator >> visitLoadTemporaryVariable: aDRLoadTemporaryVariable [
+
+	builder
+		pushRemoteTemp: aDRLoadTemporaryVariable variableName
+		inVector: aDRLoadTemporaryVariable scope tempVectorName
+]
+
 { #category : 'ir-to-target' }
 DRBytecodeGenerator >> visitMessageSend: aDRMessageSend [ 
 
@@ -395,7 +421,25 @@ DRBytecodeGenerator >> visitPhysicalRegister: aDRPhysicalRegister [
 
 	self flag: #TODO. "Remove physical registers, use LoadReceiver / LoadArgument instructions"
 	aDRPhysicalRegister name = 'ReceiverResultReg' ifTrue: [ ^ builder pushReceiver ].
-	1 halt
+]
+
+{ #category : 'visiting' }
+DRBytecodeGenerator >> visitPop: aDRPop [ 
+
+	"The value is already in the stack, then do nothing"
+]
+
+{ #category : 'API' }
+DRBytecodeGenerator >> visitPragmaNode: aPragmaNode [ 
+	
+	builder addPragma: aPragmaNode pragma.
+]
+
+{ #category : 'visiting' }
+DRBytecodeGenerator >> visitPush: aDRPush [ 
+
+	"Values are pushed on visiting, do nothing here"
+	aDRPush operand1 acceptVisitor: self
 ]
 
 { #category : 'ir-to-target' }
@@ -408,6 +452,7 @@ DRBytecodeGenerator >> visitReturn: aDRReturn [
 { #category : 'ir-to-target' }
 DRBytecodeGenerator >> visitStoreInstVar: aDRStoreInstanceVariable [
 	
+	1halt.
 	(self isSelf: aDRStoreInstanceVariable operand1) ifTrue: [
 		aDRStoreInstanceVariable operand3 acceptVisitor: self.
 		builder storeInstVar: aDRStoreInstanceVariable operand2 value.
@@ -440,7 +485,7 @@ DRBytecodeGenerator >> visitStoreLiteralVariable: aDRStoreLiteralVariable [
 DRBytecodeGenerator >> visitStoreTempVar: aDRStoreTemporaryVariable [
 
 	| value |
-	value := aDRStoreTemporaryVariable operand2 simpleConstantFold asDRValue.
+	value := aDRStoreTemporaryVariable operand1 simpleConstantFold asDRValue.
 	"Avoid store of stores, they should be compiled as store + read"	
 	self assert: value isStoreTemporaryVariable not.
 	

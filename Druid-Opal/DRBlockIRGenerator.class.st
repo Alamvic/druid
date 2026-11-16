@@ -52,7 +52,7 @@ DRBlockIRGenerator >> interpretBlockClosure: aDRBlockClosure [
 	| numArgs cfg |
 	numArgs := aDRBlockClosure numberOfArguments.
 	self numberOfArguments: numArgs.
-	self interpretCode: aDRBlockClosure receiver: aDRBlockClosure.
+	self interpretCode: aDRBlockClosure maybeClosure: aDRBlockClosure.
 
 	cfg := self ir.
 	cfg numArgs: numArgs.
@@ -93,8 +93,8 @@ DRBlockIRGenerator >> visitArgumentVariableNode: aRBVariableNode [
 	scope := self lookupScopeDefiningVariable: aRBVariableNode.
 	loadArg := self
 		           addInstructionFrom: aRBVariableNode
-		           instructionKind: DRLoadArgument
-		           operands: { aRBVariableNode variable index asDRValue }.
+		           instructionKind: DRBCLoadArgument
+		           operands: { aRBVariableNode variable index }.
 
 	loadArg argName: varName. "Is it required?"
 	loadArg scope: scope.
@@ -107,19 +107,15 @@ DRBlockIRGenerator >> visitArgumentVariableNode: aRBVariableNode [
 { #category : 'visiting' }
 DRBlockIRGenerator >> visitReturnNode: aRBReturnNode [
 
-	| value |
-	
+	| value return scope |
+	scope := self scope lookupScopeForNode: aRBReturnNode methodNode.
+	scope ifNil: [ self unexplored ].	
+
 	value := self visitOperand: aRBReturnNode value.
-
-	self pushOperand:(currentBasicBlock return: value).
-
-]
-
-{ #category : 'visiting' }
-DRBlockIRGenerator >> visitSelfNode: aRBVariableNode [ 
-
-	self pushOperand: self receiver.
-
+	return := currentBasicBlock return: value.
+	return scope: scope.
+	return originAST: aRBReturnNode.
+	self pushOperand: return
 ]
 
 { #category : 'accessing' }

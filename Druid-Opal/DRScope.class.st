@@ -9,6 +9,7 @@ Class {
 		'inlinedScopes',
 		'arguments',
 		'initInstruction',
+		'returnInstruction',
 		'tempVectorVars',
 		'outerCopiedVars'
 	],
@@ -108,17 +109,16 @@ DRScope >> definedTempVectors [
 ]
 
 { #category : 'testing' }
-DRScope >> hasMissingInlines [
-
-	inlinedScopes ifNotEmpty: [ ^ false ].
-
-	^ self isSend and: [ node hasMissingInlines ]
-]
-
-{ #category : 'testing' }
 DRScope >> hasTempVector [
 
 	^ true
+]
+
+{ #category : 'accessing' }
+DRScope >> homeScope [
+
+	outerScope ifNil: [ ^ self ].
+	^ outerScope homeScope
 ]
 
 { #category : 'accessing' }
@@ -190,8 +190,9 @@ DRScope >> lookupScopeDefining: aVariable [
 
 { #category : 'query' }
 DRScope >> lookupScopeDefining: aVariable ifNone: noneBlock [
-
-	((tempVars includes: aVariable) or: [ arguments includes: aVariable ])
+	
+	(((tempVars includes: aVariable) or: [ arguments includes: aVariable ]) or: 
+	[ aVariable class == PrimitiveErrorVariable  and: [self tempVarNames includes: aVariable name]]) "for the case of primitive error variable"
 		ifTrue: [ ^ self ].
 
 	^ outerScope
@@ -202,6 +203,13 @@ DRScope >> lookupScopeDefining: aVariable ifNone: noneBlock [
 		  ifNil: [
 			  noneBlock cull: aVariable.
 			  self ]
+]
+
+{ #category : 'query' }
+DRScope >> lookupScopeForNode: anOCNode [
+
+	node = anOCNode ifTrue: [ ^ self ].
+	^ outerScope ifNotNil: [ :scope | scope lookupScopeForNode: anOCNode ]
 ]
 
 { #category : 'query' }
@@ -276,6 +284,30 @@ DRScope >> outerScope [
 DRScope >> outerScope: aScope [
 	
 	outerScope := aScope.
+]
+
+{ #category : 'removing' }
+DRScope >> removeVariableNamed: name [ 
+
+	tempVars removeAllSuchThat: [ :temp | temp name = name ]
+]
+
+{ #category : 'accessing' }
+DRScope >> returnInstruction [
+	^ returnInstruction
+]
+
+{ #category : 'accessing' }
+DRScope >> returnInstruction: aDRFrameReturn [
+
+	returnInstruction := aDRFrameReturn
+]
+
+{ #category : 'accessing' }
+DRScope >> rootScope [
+
+	outerScope ifNil: [ ^ self ].
+	^ outerScope rootScope
 ]
 
 { #category : 'accessing' }

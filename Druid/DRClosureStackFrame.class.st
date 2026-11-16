@@ -1,6 +1,9 @@
 Class {
 	#name : 'DRClosureStackFrame',
 	#superclass : 'DRStackFrame',
+	#instVars : [
+		'maybeClosure'
+	],
 	#category : 'Druid-CompilerCompiler',
 	#package : 'Druid',
 	#tag : 'CompilerCompiler'
@@ -10,22 +13,29 @@ Class {
 DRClosureStackFrame >> frameDefining: aName withState: aState [
 
 	^ (super frameDefining: aName withState: aState) ifNil: [
-		  (self outerFrameWithState: aState) ifNotNil: [ :frame | 
-			frame frameDefining: aName withState: aState ] 
-		ifNil: [ ^ nil ]
-		]
+			  (self outerFrameWithState: aState)
+				  ifNotNil: [ :frame |
+				  frame frameDefining: aName withState: aState ]
+				  ifNil: [ ^ nil ] ]
 ]
 
 { #category : 'accessing' }
 DRClosureStackFrame >> homeFrame [
 
-	^ receiver outerContext homeFrame
+	^ maybeClosure outerContext homeFrame
 ]
 
 { #category : 'accessing' }
 DRClosureStackFrame >> homeFrameWithState: aState [
 	
 	^ (self outerFrameWithState: aState) homeFrameWithState: aState
+]
+
+{ #category : 'accessing' }
+DRClosureStackFrame >> maybeClosure: aMaybeClosure [
+
+	self assert: aMaybeClosure notNil.
+	maybeClosure := aMaybeClosure
 ]
 
 { #category : 'instance creation' }

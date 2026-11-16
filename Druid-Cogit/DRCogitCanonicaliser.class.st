@@ -353,7 +353,7 @@ DRCogitCanonicaliser >> visitLoad: aDRLoad [
 	(addressOperands first simpleConstantFold asDRValue isLoadFramePointer and: [
 		 addressOperands second simpleConstantFold asDRValue isJITCompileTimeExpression:
 			 'FrameReceiverOffset' ]) ifTrue: [
-		^ aDRLoad replaceBy: (DRLoadReceiver result: aDRLoad result) ].
+		^ aDRLoad replaceBy: (DRCGLoadReceiver result: aDRLoad result) ].
 
 	"General optimisation:
 	Simplify for now only patterns like
@@ -405,6 +405,12 @@ DRCogitCanonicaliser >> visitLoadStackPointer: aDRLoadStackPointer [
 DRCogitCanonicaliser >> visitLoadStackValue: aDRLoadStackValue [ 
 	
 	"Nothing"
+]
+
+{ #category : 'visiting' }
+DRCogitCanonicaliser >> visitLoadTemporaryVariable: aDRLoadTemporaryVariable [ 
+
+	"Nothing?"
 ]
 
 { #category : 'visiting' }
@@ -575,12 +581,6 @@ DRCogitCanonicaliser >> visitSubstract: aDRSubtract [
 			aDRSubtract minuend isAdd ifTrue: [
 				"Maybe the additions can be further canonicalised"
 				self addToWorklist: newInstruction ] ]
-]
-
-{ #category : 'visiting' }
-DRCogitCanonicaliser >> visitTemporaryVariable: aDRLoadTemporaryVariable [ 
-
-	"Nothing?"
 ]
 
 { #category : 'visiting' }

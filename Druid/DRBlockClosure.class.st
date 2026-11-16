@@ -4,7 +4,8 @@ Class {
 	#instVars : [
 		'outerContext',
 		'blockNode',
-		'blockCFG'
+		'blockCFG',
+		'outerTemporaries'
 	],
 	#category : 'Druid-CompilerCompiler',
 	#package : 'Druid',
@@ -14,7 +15,9 @@ Class {
 { #category : 'comparing' }
 DRBlockClosure >> = otherCode [
 
-	self class = otherCode class ifTrue: [ ^ self blockNode == otherCode blockNode ].
+	self class = otherCode class ifTrue: [
+			self blockNode == otherCode blockNode ifTrue: [
+				^ self result == otherCode result ] ].
 	^ false
 ]
 
@@ -66,7 +69,7 @@ DRBlockClosure >> codeNode [
 ]
 
 { #category : 'activation' }
-DRBlockClosure >> defaultReturnValue: receiver [
+DRBlockClosure >> defaultReturnValueForInterpreter: interpreter receiver: aReceiver [
 
 	^ DRNullValue new
 ]
@@ -84,15 +87,16 @@ DRBlockClosure >> hash [
 ]
 
 { #category : 'testing' }
-DRBlockClosure >> isDRBlockClosure [
-	
-	^ true
+DRBlockClosure >> initialize [
+
+	super initialize.
+	outerTemporaries := Dictionary new
 ]
 
 { #category : 'testing' }
-DRBlockClosure >> isInstruction [
-
-	^ false
+DRBlockClosure >> isDRBlockClosure [
+	
+	^ true
 ]
 
 { #category : 'ir-generation' }
@@ -119,12 +123,6 @@ DRBlockClosure >> opcode [
 	^ 'DRBlock ', blockNode asString 
 ]
 
-{ #category : 'inspecting' }
-DRBlockClosure >> originAST [
-
-	^ blockNode
-]
-
 { #category : 'accessing' }
 DRBlockClosure >> outerContext [
 
@@ -137,11 +135,29 @@ DRBlockClosure >> outerContext: anObject [
 	outerContext := anObject
 ]
 
+{ #category : 'accessing' }
+DRBlockClosure >> outerTemporaries [
+	^ outerTemporaries
+]
+
+{ #category : 'as yet unclassified' }
+DRBlockClosure >> outerTemporaries: aDictionary [
+
+	outerTemporaries := aDictionary.
+	self operands: aDictionary values
+]
+
 { #category : 'SCCP' }
 DRBlockClosure >> sccpLatticeValueFor: sccp [ 
 	
 	"This instruction has no value"
 	^ sccp bottom
+]
+
+{ #category : 'initialization' }
+DRBlockClosure >> setMaybeClosureTo: aDRStackFrame [ 
+	
+	aDRStackFrame maybeClosure: self
 ]
 
 { #category : 'activation' }
