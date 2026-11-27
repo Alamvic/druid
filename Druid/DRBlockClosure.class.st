@@ -168,6 +168,10 @@ DRBlockClosure >> replaceOperand: anOperand by: anotherOperand [
 	key := outerTemporaries keyAtValue: anOperand.
 	outerTemporaries at: key put: anotherOperand.
 
+	blockCFG instructionsDo: [ :i |
+			(i hasDependency: anOperand) ifTrue: [
+				i replaceDependency: anOperand by: anotherOperand ] ].
+
 	^ super replaceOperand: anOperand by: anotherOperand
 ]
 
