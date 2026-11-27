@@ -178,6 +178,12 @@ DRBlockClosure >> sccpLatticeValueFor: sccp [
 	^ sccp bottom
 ]
 
+{ #category : 'replacing' }
+DRBlockClosure >> supportConstantOperand [
+
+	^ false
+]
+
 { #category : 'activation' }
 DRBlockClosure >> typeWithAlreadySeen: aCollection [
 
