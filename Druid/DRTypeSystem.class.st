@@ -38,6 +38,9 @@ DRTypeSystem >> shouldIgnore: aMethodNode [
 		ifTrue: [ ^ true ].
 
 	aMethodNode superMessages ifNotEmpty: [ ^ true ].
+	
+	
+	(aMethodNode allVariables anySatisfy: #isLiteralVariable) ifTrue: [ ^ true ].
 
 	^ false
 ]
