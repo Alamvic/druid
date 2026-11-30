@@ -22,12 +22,25 @@ DRNonLocalVarsInPredecessorsScheluder >> newUniqueTempName [
 ]
 
 { #category : 'private' }
+DRNonLocalVarsInPredecessorsScheluder >> shouldSpill: instruction [
+
+	"DRInitializeScope produces no stack value.
+	DRBCLoadReceiver can push the receiver again where it is used"
+	
+	instruction class = DRInitializeScope ifTrue: [ ^ false ].
+	instruction isLoadReceiver ifTrue: [ ^ false ].
+	
+	^ true
+]
+
+{ #category : 'private' }
 DRNonLocalVarsInPredecessorsScheluder >> spillDependency: dep usedIn: bb cfg: cfg [
 
 	| tempName store load localUsers |
 	"Only values produced in this CFG can be stored next to their definition.
 	 Dependencies from an enclosing CFG are closure-copied values."
 	(cfg blocks includes: dep basicBlock) ifFalse: [ ^ self ].
+	(self shouldSpill: dep) ifFalse: [ ^ self ].
 
 	localUsers := (dep users select: [ :u | u basicBlock = bb ]) sorted: [
 		              :a

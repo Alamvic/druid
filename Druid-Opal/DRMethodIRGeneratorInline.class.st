@@ -121,14 +121,6 @@ DRMethodIRGeneratorInline >> setupCFGScope: aCodeNode [
 	self scope node: aCodeNode
 ]
 
-{ #category : 'as yet unclassified' }
-DRMethodIRGeneratorInline >> temporariesFor: aOCNode [
-
-	| receiver |
-	receiver := { (#__SELF__ -> self receiver) } asDictionary.
-	^ (super temporariesFor: aOCNode) , receiver
-]
-
 { #category : 'visiting' }
 DRMethodIRGeneratorInline >> visitReturnNode: aRBReturnNode [
 
