@@ -17,8 +17,7 @@ DRInlineScopeTest >> setUp [
 	super setUp.
 	optimisation := DRInline new.
 	compilerCompiler irGenerator typeSystem:
-		DRCustomisationTypeSystem new.
-	compilerCompiler interpreter: self inputClass new
+		DRCustomisationTypeSystem new
 ]
 
 { #category : 'tests' }

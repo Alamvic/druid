@@ -69,7 +69,7 @@ DRBlockClosure >> codeNode [
 ]
 
 { #category : 'activation' }
-DRBlockClosure >> defaultReturnValue: receiver [
+DRBlockClosure >> defaultReturnValueForInterpreter: interpreter receiver: aReceiver [
 
 	^ DRNullValue new
 ]
@@ -182,6 +182,12 @@ DRBlockClosure >> sccpLatticeValueFor: sccp [
 DRBlockClosure >> supportConstantOperand [
 
 	^ false
+]
+
+{ #category : 'initialization' }
+DRBlockClosure >> setMaybeClosureTo: aDRStackFrame [
+
+	aDRStackFrame maybeClosure: self
 ]
 
 { #category : 'activation' }
