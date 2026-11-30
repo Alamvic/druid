@@ -895,7 +895,7 @@ DRBytecodeGeneratorTest >> testSimpleMethodWith1arg [
 	
 	compiledMethod := self compileSelector: aSelector fromClass: DROpalExamples.
 	
-	result := compiledMethod valueWithReceiver: compilerCompiler interpreter arguments: { 5 }.
+	result := compiledMethod valueWithReceiver: DROpalExamples new arguments: { 5 }.
 	
 	self assert: result equals: 6.
 	self assert: compiledMethod equalsResult: expectedMethod arguments: { 5 }.
@@ -911,7 +911,7 @@ DRBytecodeGeneratorTest >> testSimpleMethodWith2arg [
 	
 	compiledMethod := self compileSelector: aSelector fromClass: DROpalExamples.
 	
-	result := compiledMethod valueWithReceiver: compilerCompiler interpreter arguments: { 5 . 6}.
+	result := compiledMethod valueWithReceiver: DROpalExamples new arguments: { 5 . 6}.
 	
 	self assert: result equals: 12.
 	self assert: compiledMethod equalsResult: expectedMethod arguments: { 5 . 6}.
