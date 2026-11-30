@@ -123,12 +123,6 @@ DRBlockClosure >> opcode [
 	^ 'DRBlock ', blockNode asString 
 ]
 
-{ #category : 'operands' }
-DRBlockClosure >> operandAt: anInteger put: aValue [ 
-	1halt.
-	^ super at: anInteger put: aValue
-]
-
 { #category : 'accessing' }
 DRBlockClosure >> outerContext [
 
@@ -153,13 +147,6 @@ DRBlockClosure >> outerTemporaries: aDictionary [
 	self operands: aDictionary values
 ]
 
-{ #category : 'activation' }
-DRBlockClosure >> pushFrame: frame In: interpreter receiver: aReceiver [
-
-"self operands ifNotEmpty: [ 1halt ]."
-	super pushFrame: frame In: interpreter receiver: aReceiver
-]
-
 { #category : 'replacing' }
 DRBlockClosure >> replaceOperand: anOperand by: anotherOperand [
 
@@ -178,16 +165,16 @@ DRBlockClosure >> sccpLatticeValueFor: sccp [
 	^ sccp bottom
 ]
 
-{ #category : 'replacing' }
-DRBlockClosure >> supportConstantOperand [
-
-	^ false
-]
-
 { #category : 'initialization' }
 DRBlockClosure >> setMaybeClosureTo: aDRStackFrame [
 
 	aDRStackFrame maybeClosure: self
+]
+
+{ #category : 'replacing' }
+DRBlockClosure >> supportConstantOperand [
+
+	^ false
 ]
 
 { #category : 'activation' }
