@@ -6,16 +6,18 @@ Class {
 }
 
 { #category : 'transforming' }
-DRInlineScopeTest >> inline: aDRMessageSend [ 
+DRInlineScopeTest >> inline: aDRMessageSend [
 
-	DRInline new inline: aDRMessageSend 
+	optimisation inline: aDRMessageSend
 ]
 
-{ #category : 'tests' }
+{ #category : 'initialization' }
 DRInlineScopeTest >> setUp [
 
 	super setUp.
-	compilerCompiler irGenerator typeSystem: DRCustomisationTypeSystem new.
+	optimisation := DRInline new.
+	compilerCompiler irGenerator typeSystem:
+		DRCustomisationTypeSystem new.
 	compilerCompiler interpreter: self inputClass new
 ]
 

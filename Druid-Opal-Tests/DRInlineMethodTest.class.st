@@ -11,6 +11,13 @@ DRInlineMethodTest >> assert: aDRBasicBlock isDominatedBy: dominatorBlock [
 	self assert: (aDRBasicBlock isDominatedBy: dominatorBlock)
 ]
 
+{ #category : 'initialization' }
+DRInlineMethodTest >> setUp [
+
+	super setUp.
+	optimisation := DRInline new
+]
+
 { #category : 'tests - type systems' }
 DRInlineMethodTest >> testImplementorsTypeSystem [
 

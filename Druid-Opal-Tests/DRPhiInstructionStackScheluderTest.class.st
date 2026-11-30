@@ -8,6 +8,13 @@ Class {
 	#package : 'Druid-Opal-Tests'
 }
 
+{ #category : 'initialization' }
+DRPhiInstructionStackScheluderTest >> setUp [
+
+	super setUp.
+	optimisation := DRPhiInstructionStackScheluder new
+]
+
 { #category : 'tests' }
 DRPhiInstructionStackScheluderTest >> testOnLoops [
 
@@ -17,7 +24,7 @@ DRPhiInstructionStackScheluderTest >> testOnLoops [
 	phi := cfg phiFunctions unique.
 	cfg b1 endInstruction replaceOperandAtIndex: 1 by: phi.
 
-	DRPhiInstructionStackScheluder new applyTo: cfg.
+	optimisation applyTo: cfg.
 
 	"The phi becomes a pop used by the condition"
 	self assert: cfg b1 instructions first isPop.
@@ -44,7 +51,7 @@ DRPhiInstructionStackScheluderTest >> testPhiBecomesPop [
 	cfg := self setUpCFGWithConditionalWithPhi.
 	cfg b4 return: cfg phi.
 
-	DRPhiInstructionStackScheluder new applyTo: cfg.
+	optimisation applyTo: cfg.
 
 	self assert: cfg b2 instructions second isPush.
 	self
@@ -68,7 +75,7 @@ DRPhiInstructionStackScheluderTest >> testPhiOneOperand [
 	t1 := cfg b1 copy: 1.
 	cfg b2 phiWith: t1.
 
-	DRPhiInstructionStackScheluder new applyTo: cfg.
+	optimisation applyTo: cfg.
 
 	self assert: cfg b2 instructions first isCopy.
 	self assert: cfg b2 instructions first operand equals: t1
