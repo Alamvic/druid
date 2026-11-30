@@ -5,12 +5,6 @@ Class {
 	#package : 'Druid-Opal-Tests'
 }
 
-{ #category : 'running' }
-DRLocalVariableInstructionScheluderTest >> newCompiler [
-
-	^ DRMethodCompilerCompiler new
-]
-
 { #category : 'tests' }
 DRLocalVariableInstructionScheluderTest >> testOnLoops [
 

@@ -9,8 +9,7 @@ Class {
 { #category : 'operations' }
 DRPhiInstructionStackScheluder >> applyTo: cfg [
 
-	self replacePhisByStores: cfg.
-	self pushNonLocalVarsInPredecessors: cfg
+	self replacePhisByStores: cfg
 ]
 
 { #category : 'as yet unclassified' }
@@ -24,45 +23,6 @@ DRPhiInstructionStackScheluder >> cleanRedundantStores: cfg [
 				store address = store storeValue address ifTrue: [
 					store scope = store storeValue scope ifTrue: [
 						store removeFromCFG ] ] ] ]
-]
-
-{ #category : 'instance creation' }
-DRPhiInstructionStackScheluder >> newUniqueTempName [
-	
-	^ UUID new asString
-]
-
-{ #category : 'operations' }
-DRPhiInstructionStackScheluder >> pushNonLocalVarsInPredecessors: cfg [
-
-	cfg blocksInReversePostOrderDo: [ :bb | "For each dependency, put it in a temp, and consume it locally as a temp read"
-			bb dependencies do: [ :dep |
-					| tempName store load localUsers |
-					"Only values produced in this CFG can be stored next to their definition.
-			 Dependencies from an enclosing CFG are closure-copied values."
-					(cfg blocks includes: dep basicBlock) ifTrue: [
-							localUsers := (dep users select: [ :u | u basicBlock = bb ])
-								              sorted: [ :a :b |
-								              a indexInBasicBlock < b indexInBasicBlock ].
-							localUsers ifNotEmpty: [
-									tempName := self newUniqueTempName.
-									cfg addTempNameToScope: tempName.
-									store := DRBCStoreTemporaryVariable
-										         operands: {
-												         tempName.
-												         dep value }
-										         result: DRNoRegister new.
-									cfg addScopeToInstructionIfNeeded: store.
-									dep addNext: store.
-									load := DRBCLoadTemporaryVariable
-										        operands: { tempName }
-										        result:
-										        cfg instructionFactory allocateTemporaryRegister.
-									cfg addScopeToInstructionIfNeeded: load.
-
-									localUsers first addBefore: load.
-									localUsers do: [ :localUser |
-										localUser replaceDependency: dep by: load ] ] ] ] ]
 ]
 
 { #category : 'transformation' }

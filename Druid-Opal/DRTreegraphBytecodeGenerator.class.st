@@ -361,9 +361,8 @@ DRTreegraphBytecodeGenerator >> visitBitShift: aDRBitShift [
 DRTreegraphBytecodeGenerator >> visitBlockClosure: aDRBlockClosure [
 
 	| compiledBlock blockCFG blockBytecodeGenerator copiedValues |
-
 	blockCFG := aDRBlockClosure blockCFG.
-	
+
 	blockCFG applyOptimisation: DRFrameInfoCleaner new.
 	blockCFG applyOptimisation: DRBranchCollapse new.
 	blockCFG applyOptimisation: DRPhiSimplication new.
@@ -373,16 +372,17 @@ DRTreegraphBytecodeGenerator >> visitBlockClosure: aDRBlockClosure [
 	blockCFG applyOptimisation: DRCleanScopes new.
 	blockCFG applyOptimisation: DRDeadCodeElimination new.
 	blockCFG applyOptimisation: DRCopyPropagation new.
-	
+
 	"First break critical edges so we can resolve phis into the right blocks"
 	DRBreakCriticalEdges new applyTo: blockCFG.
 	DRPhiInstructionStackScheluder new applyTo: blockCFG.
+	DRNonLocalVarsInPredecessorsScheluder new applyTo: blockCFG.
 	blockCFG applyOptimisation: DRDeadCodeElimination new.
 
-	
+
 	blockBytecodeGenerator := DRTreegraphBytecodeBlockGenerator new.
 	blockBytecodeGenerator blockScope: blockCFG scope.
-	blockBytecodeGenerator generateTargetASTFromIR: blockCFG.	
+	blockBytecodeGenerator generateTargetASTFromIR: blockCFG.
 	compiledBlock := blockBytecodeGenerator
 		                 compileBlockFrom: blockCFG
 		                 withScope: blockCFG scope.
