@@ -20,8 +20,6 @@ DRCleanTemporaryInstructionsTest >> testArgumentNotInVector [
 { #category : 'tests' }
 DRCleanTemporaryInstructionsTest >> testConditionalStoreAfterIsVectorWithCondition [
 
-	"nested blocks"
-	self skip.
 	self assertCompilationNoInlineFor: #methodBlockTempConditionalWritingAfter fromClass: DROpalExamples arguments: {}.
 ]
 
@@ -34,8 +32,6 @@ DRCleanTemporaryInstructionsTest >> testStoreAfterIsVector [
 { #category : 'tests' }
 DRCleanTemporaryInstructionsTest >> testStoreAfterIsVectorWithCondition [
 
-	"nested blocks"
-	self skip.
 	self assertCompilationNoInlineFor: #methodBlockConditionTempWritingAfter fromClass: DROpalExamples arguments: {}.
 ]
 

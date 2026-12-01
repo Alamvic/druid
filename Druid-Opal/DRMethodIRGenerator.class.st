@@ -505,7 +505,6 @@ DRMethodIRGenerator >> visitBlockNode: aRBBlockNode [
 	
 	"Generate the block CFG and attach it to the instruction"
 	blockGenerator := self blockClosureGenerator.
-	blockGenerator closureInstruction: blockClosure.
 	blockCFG := blockGenerator interpretBlockClosure: blockClosure.
 	blockClosure blockCFG: blockCFG
 ]

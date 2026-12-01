@@ -188,7 +188,7 @@ DROpalExamples >> methodBlockConditionTempWritingAfter [
 
 	| t cond|
 	t := 1.
-	cond ifTrue: [ [t +1] ] ifFalse: [ "" ].
+	t=1 ifTrue: [ [t +1] ] ifFalse: [ "" ].
 	t := 17.
 	^ t
 ]
@@ -358,8 +358,10 @@ DROpalExamples >> methodBlockTempConditionalWritingAfter [
 
 	| t cond|
 	t := 1.
-	cond ifTrue: [ [t +1 ] ] ifFalse: [ "" ].
-	cond ifTrue: [ t := 17 ].
+	t=1 ifTrue: [ [t +1 ] ] ifFalse: [ "" ].
+	
+	t=1 ifTrue: [ t := 17 ].
+	
 	^ t
 ]
 
