@@ -9,13 +9,10 @@ Class {
 { #category : 'accessing' }
 DRCleanTemporaryInstructions >> applyTo: cfg [
 	
-	self cleanArgumentVariables: cfg.
-	self cleanTemporaryVariables: cfg.
+	self cleanScope: cfg scope for: cfg.
 
 	cfg blockClosures do: [ :blockClosure |
-		self applyTo: blockClosure blockCFG ].
-	
-	
+		self applyTo: blockClosure blockCFG ]
 ]
 
 { #category : 'accessing' }
@@ -40,10 +37,78 @@ DRCleanTemporaryInstructions >> cleanArgumentVariables: aDRMethodControlFlowGrap
 ]
 
 { #category : 'accessing' }
+DRCleanTemporaryInstructions >> cleanArgumentVariables: aDRMethodControlFlowGraph  inScope: scope [
+	| capturedArgNames |
+
+	capturedArgNames := (aDRMethodControlFlowGraph blockClosures flatCollect: [ :blockClosure |
+		(blockClosure blockCFG allInstructionsWithScope: scope)
+			select: [ :inst | inst isLoadArgument ]
+			thenCollect: [ :inst | inst variableName ] ]) asSet.
+
+	capturedArgNames do: [ :argName |
+		scope addArgumentIntoCopied: argName ]
+	
+]
+
+{ #category : 'accessing' }
+DRCleanTemporaryInstructions >> cleanScope: aScope for: cfg [
+	self cleanArgumentVariables: cfg inScope: aScope.
+	self cleanTemporaryVariables: cfg inScope: aScope.
+
+	aScope inlinedScopes do: [ :inlinedScope |
+		self cleanScope: inlinedScope for: cfg ]
+]
+
+{ #category : 'accessing' }
 DRCleanTemporaryInstructions >> cleanTemporaryVariables: aDRMethodControlFlowGraph [ 
 	
 	| scope blockClosures outerStores capturedTemps tempVectorVars copiedVars |
 	scope := aDRMethodControlFlowGraph scope.
+	blockClosures := aDRMethodControlFlowGraph blockClosures.
+	blockClosures ifEmpty: [ ^ self ].
+
+	"1. All stores to this scope's temporaries in the current (outer) CFG"
+	outerStores := aDRMethodControlFlowGraph allTemporaryInstructions select: [ :inst |
+		inst isStoreTemporaryVariable and: [ inst scope = scope ] ].
+
+	capturedTemps := Set new.
+	tempVectorVars := Set new.
+
+	blockClosures do: [ :blockClosure |
+		| blockInsts readNames writtenNames |
+		"2. Find all loads & stores of this scope's temps inside this block (and its nested blocks)"
+		blockInsts := blockClosure blockCFG allInstructionsWithScope: scope.
+
+		writtenNames := (blockInsts
+			select: [ :inst | inst isStoreTemporaryVariable ]
+			thenCollect: [ :inst | inst variableName ]) asSet.
+
+		readNames := (blockInsts
+			select: [ :inst | inst isLoadTemporaryVariable ]
+			thenCollect: [ :inst | inst variableName ]) asSet.
+
+		capturedTemps addAll: writtenNames; addAll: readNames.
+
+		"Rule A: Any variable written inside the block MUST be in a TempVector"
+		tempVectorVars addAll: writtenNames.
+
+		"Rule B: Any captured variable written in the outer CFG AFTER this block MUST be in a TempVector"
+		outerStores do: [ :store |
+			((readNames includes: store variableName) and: [
+				self can: store executeAfter: blockClosure ])
+					ifTrue: [ tempVectorVars add: store variableName ] ] ].
+
+	"3. Everything captured that is NOT forced into a TempVector can safely be copied"
+	copiedVars := capturedTemps difference: tempVectorVars.
+
+	tempVectorVars do: [ :name | scope moveTempIntoTempVector: name ].
+	copiedVars do: [ :name | scope moveTempIntoCopied: name ]
+]
+
+{ #category : 'accessing' }
+DRCleanTemporaryInstructions >> cleanTemporaryVariables: aDRMethodControlFlowGraph inScope: scope [
+	
+	| blockClosures outerStores capturedTemps tempVectorVars copiedVars |
 	blockClosures := aDRMethodControlFlowGraph blockClosures.
 	blockClosures ifEmpty: [ ^ self ].
 

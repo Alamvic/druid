@@ -26,7 +26,10 @@ DRScope >> addArgumentIntoCopied: argName [
 
 	argToAdd := arguments
 		detect: [ :var | var name = argName ]
-		ifNone: [ self error: 'Argument not found in scope: '].
+		ifNone: [
+			(tempVars anySatisfy: [ :var | var name = argName ])
+				ifTrue: [ ^ self moveTempIntoCopied: argName ].
+			self error: 'Argument not found in scope: ' ].
 
 	outerCopiedVars add: argToAdd
 	
