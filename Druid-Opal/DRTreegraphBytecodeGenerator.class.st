@@ -228,7 +228,13 @@ DRTreegraphBytecodeGenerator >> reorderOperands: operands [
 	operandStackMap at: (generationStack at: i) put: i ].
 	tempNames := (1 to: stackDepthToReorder) collect: [ :idx |
 		             ('swap' , idx asString) asSymbol ].
-	self haltIf: [ stackDepthToReorder > 9 ].
+	
+	(stackDepthToReorder > 10) ifTrue: [ 
+		'Long stack depth (' trace.
+		stackDepthToReorder trace.
+		') ' trace.
+		methodName traceCr ].
+	
 	"Store all values into temps"
 	opalBytecodeBuilder addTemps: tempNames.
 	tempNames do: [ :n |
@@ -289,6 +295,12 @@ DRTreegraphBytecodeGenerator >> targetAST [
 DRTreegraphBytecodeGenerator >> visitAddition: aDRAdd [
 
 	self sendMessage: #+ fromInstruction: aDRAdd
+]
+
+{ #category : 'visiting' }
+DRTreegraphBytecodeGenerator >> visitAnd: aDRAnd [
+
+	self sendMessage: #and: fromInstruction: aDRAnd
 ]
 
 { #category : 'visiting' }
@@ -620,6 +632,12 @@ DRTreegraphBytecodeGenerator >> visitNoop: aDRNoop [
 	"Do nothing"
 
 	
+]
+
+{ #category : 'visiting' }
+DRTreegraphBytecodeGenerator >> visitNotEqualsThan: aDRNotEqualsThanComparison inBranch: aDRBranchIfCondition [
+
+	self sendMessage: #'~=' fromInstruction: aDRBranchIfCondition
 ]
 
 { #category : 'visiting' }

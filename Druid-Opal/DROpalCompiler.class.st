@@ -84,7 +84,6 @@ DROpalCompiler class >> recompile: selector from: oldClass to: newClass [
 
 	oldMethod := oldClass >> selector.
 	compilerCompiler configureForCompilerClass: nil.
-	compilerCompiler interpreter: oldClass basicNew.
 	compilerCompiler irGenerator typeSystem: typeSystem.
 
 	cfg := compilerCompiler generateDruidIRFor: oldMethod.
