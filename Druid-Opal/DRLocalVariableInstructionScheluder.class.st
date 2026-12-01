@@ -41,9 +41,11 @@ DRLocalVariableInstructionScheluder >> replacePhisByStores: aDRControlFlowGraph 
 DRLocalVariableInstructionScheluder >> shouldIgnore: aDRInstruction [
 	
 	^ aDRInstruction result isNoResult or: [
-		  aDRInstruction isStore or: [
-			  aDRInstruction isPhiFunction and: [
-				  aDRInstruction operands allSatisfy: [ :op | op isStore ] ] ] ]
+		  aDRInstruction isLoadReceiver or: [
+			  aDRInstruction isLoadArgument or: [
+				  aDRInstruction isStore or: [
+					  aDRInstruction isPhiFunction and: [
+						  aDRInstruction operands allSatisfy: [ :op | op isStore ] ] ] ] ] ]
 ]
 
 { #category : 'transformation' }
