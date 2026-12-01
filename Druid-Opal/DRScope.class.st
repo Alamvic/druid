@@ -21,9 +21,14 @@ Class {
 { #category : 'query' }
 DRScope >> addArgumentIntoCopied: argName [
 	
-	
+	| argToAdd |
 	(outerCopiedVars anySatisfy: [ :var | var name = argName ]) ifTrue: [ ^ self ].
-	outerCopiedVars add: argName.
+
+	argToAdd := arguments
+		detect: [ :var | var name = argName ]
+		ifNone: [ self error: 'Argument not found in scope: '].
+
+	outerCopiedVars add: argToAdd
 	
 ]
 
@@ -62,6 +67,16 @@ DRScope >> addToScopeList: alreadyComputed [
 	alreadyComputed add: self.
 	self inlinedScopes do: [ :e |
 		e addToScopeList: alreadyComputed ]
+]
+
+{ #category : 'query' }
+DRScope >> allIncomingCopiedVarNames [
+	"All outer copied variables and outer temp vectors that this scope receives from enclosing scopes"
+
+	outerScope ifNil: [ ^ #(  ) ].
+	^ (outerScope allIncomingCopiedVarNames
+		, outerScope outerCopiedVarNames
+		, outerScope definedTempVectors keys) asArray
 ]
 
 { #category : 'query' }

@@ -10,18 +10,6 @@ Class {
 	#tag : 'Compiler'
 }
 
-{ #category : 'accessing' }
-DRBlockIRGenerator >> closureInstruction [
-
-	^ closureInstruction
-]
-
-{ #category : 'accessing' }
-DRBlockIRGenerator >> closureInstruction: anObject [
-
-	closureInstruction := anObject
-]
-
 { #category : 'visiting' }
 DRBlockIRGenerator >> finishCodeInterpretation: lastFrame [
 	
@@ -29,20 +17,6 @@ DRBlockIRGenerator >> finishCodeInterpretation: lastFrame [
 		currentBasicBlock blockReturn: lastFrame returnedValue.
 	]
 	
-]
-
-{ #category : 'accessing' }
-DRBlockIRGenerator >> interpretAssignmentNode: aRBAssignmentNode [
-
-	| value |
-	
-	value := super interpretAssignmentNode: aRBAssignmentNode.
-	
-	value isStoreTemporaryVariable ifTrue: [ 
-		self closureInstruction addOperand: value.
-		 ].
-	
-	^ value.
 ]
 
 { #category : 'API' }
@@ -99,8 +73,6 @@ DRBlockIRGenerator >> visitArgumentVariableNode: aRBVariableNode [
 	loadArg argName: varName. "Is it required?"
 	loadArg scope: scope.
 	
-	self closureInstruction addOperand: loadArg.
-	
 	^ loadArg
 ]
 
@@ -116,16 +88,4 @@ DRBlockIRGenerator >> visitReturnNode: aRBReturnNode [
 	return scope: scope.
 	return originAST: aRBReturnNode.
 	self pushOperand: return
-]
-
-{ #category : 'accessing' }
-DRBlockIRGenerator >> visitTemporaryVariableNode: aRBVariableNode [
-
-	| loadTemp |
-	
-	loadTemp := super visitTemporaryVariableNode: aRBVariableNode.
-	
-	self closureInstruction addOperand: loadTemp .
-	
-	^ loadTemp.
 ]

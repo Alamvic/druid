@@ -172,16 +172,6 @@ DROpalExamples >> fillMask: anObject [
 ]
 
 { #category : 'as yet unclassified' }
-DrOpalExamples >> methodBlockConditionTempWritingAfter [
-
-	| t cond|
-	t := 1.
-	cond ifTrue: [ [t +1] ] ifFalse: [ "" ].
-	t := 17.
-	^ t
-]
-
-{ #category : 'as yet unclassified' }
 DROpalExamples >> messageSendWithExplicitReturn [
 
 	^ self doubleOf: 42
@@ -191,6 +181,16 @@ DROpalExamples >> messageSendWithExplicitReturn [
 DROpalExamples >> messageSendWithImplicitReturn [
 
 	^ 2 timesRepeat: [ 27 ]
+]
+
+{ #category : 'as yet unclassified' }
+DROpalExamples >> methodBlockConditionTempWritingAfter [
+
+	| t cond|
+	t := 1.
+	cond ifTrue: [ [t +1] ] ifFalse: [ "" ].
+	t := 17.
+	^ t
 ]
 
 { #category : 'as yet unclassified' }
@@ -354,7 +354,7 @@ DROpalExamples >> methodBlockNonLocalReturn [
 ]
 
 { #category : 'as yet unclassified' }
-DrOpalExamples >> methodBlockTempConditionalWritingAfter [
+DROpalExamples >> methodBlockTempConditionalWritingAfter [
 
 	| t cond|
 	t := 1.
@@ -364,7 +364,7 @@ DrOpalExamples >> methodBlockTempConditionalWritingAfter [
 ]
 
 { #category : 'as yet unclassified' }
-DrOpalExamples >> methodBlockTempCopied [
+DROpalExamples >> methodBlockTempCopied [
 
 	| t b |
 	t := 1.
@@ -373,7 +373,7 @@ DrOpalExamples >> methodBlockTempCopied [
 ]
 
 { #category : 'as yet unclassified' }
-DrOpalExamples >> methodBlockTempWritingAfter [
+DROpalExamples >> methodBlockTempWritingAfter [
 
 	| t b|
 	t := 1.
@@ -383,7 +383,7 @@ DrOpalExamples >> methodBlockTempWritingAfter [
 ]
 
 { #category : 'as yet unclassified' }
-DrOpalExamples >> methodBlockTempWritingInside [
+DROpalExamples >> methodBlockTempWritingInside [
 
 	| t b |
 	t := 1.

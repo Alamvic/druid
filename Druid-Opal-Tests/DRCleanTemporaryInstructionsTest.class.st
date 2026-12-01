@@ -8,13 +8,13 @@ Class {
 { #category : 'tests' }
 DRCleanTemporaryInstructionsTest >> testArgumentIsCopied [
 
-	self assertCompilationNoInlineFor: #simpleMethodWithBlockReadingArgVariable: fromClass: DrOpalExamples arguments: {0}.
+	self assertCompilationNoInlineFor: #simpleMethodWithBlockReadingArgVariable: fromClass: DROpalExamples arguments: {0}.
 ]
 
 { #category : 'tests' }
 DRCleanTemporaryInstructionsTest >> testArgumentNotInVector [
 
-	self assertCompilationNoInlineFor: #simpleMethodWith1Arg: fromClass: DrOpalExamples arguments: {0}.
+	self assertCompilationNoInlineFor: #simpleMethodWith1Arg: fromClass: DROpalExamples arguments: {0}.
 ]
 
 { #category : 'tests' }
@@ -22,13 +22,13 @@ DRCleanTemporaryInstructionsTest >> testConditionalStoreAfterIsVectorWithConditi
 
 	"nested blocks"
 	self skip.
-	self assertCompilationNoInlineFor: #methodBlockTempConditionalWritingAfter fromClass: DrOpalExamples arguments: {}.
+	self assertCompilationNoInlineFor: #methodBlockTempConditionalWritingAfter fromClass: DROpalExamples arguments: {}.
 ]
 
 { #category : 'tests' }
 DRCleanTemporaryInstructionsTest >> testStoreAfterIsVector [
 
-	self assertCompilationNoInlineFor: #methodBlockTempWritingAfter fromClass: DrOpalExamples arguments: {}.
+	self assertCompilationNoInlineFor: #methodBlockTempWritingAfter fromClass: DROpalExamples arguments: {}.
 ]
 
 { #category : 'tests' }
@@ -36,17 +36,17 @@ DRCleanTemporaryInstructionsTest >> testStoreAfterIsVectorWithCondition [
 
 	"nested blocks"
 	self skip.
-	self assertCompilationNoInlineFor: #methodBlockConditionTempWritingAfter fromClass: DrOpalExamples arguments: {}.
+	self assertCompilationNoInlineFor: #methodBlockConditionTempWritingAfter fromClass: DROpalExamples arguments: {}.
 ]
 
 { #category : 'tests' }
 DRCleanTemporaryInstructionsTest >> testStoreBeforeIsCopied [
 
-	self assertCompilationNoInlineFor: #methodBlockTempCopied fromClass: DrOpalExamples arguments: {}.
+	self assertCompilationNoInlineFor: #methodBlockTempCopied fromClass: DROpalExamples arguments: {}.
 ]
 
 { #category : 'tests' }
 DRCleanTemporaryInstructionsTest >> testStoreInsideIsVector [
 
-	self assertCompilationNoInlineFor: #methodBlockTempWritingInside fromClass: DrOpalExamples arguments: {}.
+	self assertCompilationNoInlineFor: #methodBlockTempWritingInside fromClass: DROpalExamples arguments: {}.
 ]

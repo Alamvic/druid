@@ -8,68 +8,79 @@ Class {
 
 { #category : 'accessing' }
 DRCleanTemporaryInstructions >> applyTo: cfg [
-
-	| escapingVars |
 	
-	"If we use name in scope instead of TemporaryVariable, we can merge these two"
-	self cleanArgumentVariables: cfg. 
+	self cleanArgumentVariables: cfg.
 	self cleanTemporaryVariables: cfg.
+
+	cfg blockClosures do: [ :blockClosure |
+		self applyTo: blockClosure blockCFG ].
 	
 	
+]
+
+{ #category : 'accessing' }
+DRCleanTemporaryInstructions >> can: instr1 executeAfter: instr2 [
+
+	^ instr2 isPostDominatedBy: instr1.
 ]
 
 { #category : 'accessing' }
 DRCleanTemporaryInstructions >> cleanArgumentVariables: aDRMethodControlFlowGraph [ 
-	| args |
+	| scope capturedArgNames |
+	scope := aDRMethodControlFlowGraph scope.
 
-	args := (aDRMethodControlFlowGraph blockClosures flatCollect: [ :each | each operands ]) 
-							select: [ : each | each scope = aDRMethodControlFlowGraph scope and: [ each isLoadArgument ]].
+	capturedArgNames := (aDRMethodControlFlowGraph blockClosures flatCollect: [ :blockClosure |
+		(blockClosure blockCFG allInstructionsWithScope: scope)
+			select: [ :inst | inst isLoadArgument ]
+			thenCollect: [ :inst | inst variableName ] ]) asSet.
 
-	args do: [ :each | aDRMethodControlFlowGraph scope addArgumentIntoCopied: each ].
+	capturedArgNames do: [ :argName |
+		scope addArgumentIntoCopied: argName ]
 	
-]
-
-{ #category : 'accessing' }
-DRCleanTemporaryInstructions >> cleanEscapingVars: temps in: aDRScope [ 
-
-	temps do: [ :each | aDRScope moveTempIntoEscaping: each].
 ]
 
 { #category : 'accessing' }
 DRCleanTemporaryInstructions >> cleanTemporaryVariables: aDRMethodControlFlowGraph [ 
 	
-	| blockClosures blockOperands tempVectorVars copiedVars storesAfter|
-	
+	| scope blockClosures outerStores capturedTemps tempVectorVars copiedVars |
+	scope := aDRMethodControlFlowGraph scope.
 	blockClosures := aDRMethodControlFlowGraph blockClosures.
-	
-	blockOperands := (blockClosures flatCollect: [ :each | each operands ]) 
-							select: [ : each | each scope = aDRMethodControlFlowGraph scope].
-	
-	tempVectorVars := (blockOperands select: [ :each | each isStoreTemporaryVariable ] 
-		thenCollect: [ :each | each variableName]) asSet.
-		
-	copiedVars := (blockOperands select: [ :each | each isLoadTemporaryVariable ] 
-		thenCollect: [ :each | each variableName]) asSet.	
-			
-			
-	storesAfter :=  aDRMethodControlFlowGraph allTemporaryInstructions 
-		select: [ :each | each isStoreTemporaryVariable].
-		
-	blockClosures do: [ :blockClosure |
-		storesAfter do: [ :store |
-			
-			((copiedVars includes: store variableName) and: [ blockClosure isPostDominatedBy: store ])
-				ifTrue: [ tempVectorVars add: store variableName ]
-		]
-	].	
-	
-	copiedVars := copiedVars difference: tempVectorVars.
-	
-	tempVectorVars do: [ :each | aDRMethodControlFlowGraph scope moveTempIntoTempVector: each ].
-	
-	copiedVars do: [ :each | aDRMethodControlFlowGraph scope moveTempIntoCopied: each ].
-	
-	
+	blockClosures ifEmpty: [ ^ self ].
 
-	
+	"1. All stores to this scope's temporaries in the current (outer) CFG"
+	outerStores := aDRMethodControlFlowGraph allTemporaryInstructions select: [ :inst |
+		inst isStoreTemporaryVariable and: [ inst scope = scope ] ].
+
+	capturedTemps := Set new.
+	tempVectorVars := Set new.
+
+	blockClosures do: [ :blockClosure |
+		| blockInsts readNames writtenNames |
+		"2. Find all loads & stores of this scope's temps inside this block (and its nested blocks)"
+		blockInsts := blockClosure blockCFG allInstructionsWithScope: scope.
+
+		writtenNames := (blockInsts
+			select: [ :inst | inst isStoreTemporaryVariable ]
+			thenCollect: [ :inst | inst variableName ]) asSet.
+
+		readNames := (blockInsts
+			select: [ :inst | inst isLoadTemporaryVariable ]
+			thenCollect: [ :inst | inst variableName ]) asSet.
+
+		capturedTemps addAll: writtenNames; addAll: readNames.
+
+		"Rule A: Any variable written inside the block MUST be in a TempVector"
+		tempVectorVars addAll: writtenNames.
+
+		"Rule B: Any captured variable written in the outer CFG AFTER this block MUST be in a TempVector"
+		outerStores do: [ :store |
+			((readNames includes: store variableName) and: [
+				self can: store executeAfter: blockClosure ])
+					ifTrue: [ tempVectorVars add: store variableName ] ] ].
+
+	"3. Everything captured that is NOT forced into a TempVector can safely be copied"
+	copiedVars := capturedTemps difference: tempVectorVars.
+
+	tempVectorVars do: [ :name | scope moveTempIntoTempVector: name ].
+	copiedVars do: [ :name | scope moveTempIntoCopied: name ]
 ]
