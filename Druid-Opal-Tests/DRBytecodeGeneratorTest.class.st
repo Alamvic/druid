@@ -109,7 +109,7 @@ DRBytecodeGeneratorTest >> compileSelector: selector fromClass: aClass [
 
 	| method interpreter cfg |
 	method := aClass >> selector.
-
+	
 	cfg := self generateDruidIRFor: method.
 	method := self generateMethodFromCFG: cfg withSelector: selector.
 	method methodClass: aClass.

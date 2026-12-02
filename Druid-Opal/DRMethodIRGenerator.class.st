@@ -48,7 +48,8 @@ DRMethodIRGenerator >> blockClosureFor: aRBBlockNode [
 
 	block := self
 		         addInstructionFrom: aRBBlockNode
-		         instructionKind: DRBlockClosure.
+		         instructionKind: DRBlockClosure
+		         operands: {}.
 
 	^ block
 		blockNode: aRBBlockNode;
