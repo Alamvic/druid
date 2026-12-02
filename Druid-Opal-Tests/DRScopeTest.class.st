@@ -32,10 +32,10 @@ DRScopeTest >> testMethodNoArgsTwoLocals [
 
 	| cfg |
 	cfg := self generateDruidIRFor: #simpleMethod.
-
+	
 	self assert: cfg scope argumentNames isEmpty.
 	self assert: cfg scope tempVarNames equals: #( x y ).
-	self assert: cfg scope tempVectorVarNames equals: #( x y )
+	self assert: cfg scope tempVectorVarNames isEmpty.
 ]
 
 { #category : 'tests' }
@@ -46,7 +46,7 @@ DRScopeTest >> testMethodOneArgsNoLocals [
 	
 	self assert: cfg scope argumentNames equals: #( arg ).
 	self assert: cfg scope tempVarNames isEmpty.
-	self assert: cfg scope tempVectorVarNames equals: #( arg )
+	self assert: cfg scope tempVectorVarNames isEmpty.
 ]
 
 { #category : 'tests' }
@@ -55,17 +55,19 @@ DRScopeTest >> testMethodOneArgsWithBlockOneLocals [
 	| cfg blockCFG |
 	cfg := self generateDruidIRFor: #simpleMethodWithBlockReadingArgVariable:.
 	blockCFG := cfg messageSends first arguments first blockCFG.
-
+	cfg applyOptimisation: DRCleanTemporaryInstructions.
+	
 	self assert: blockCFG scope outerScope equals: cfg scope.
 	
 	self assert: cfg scope argumentNames equals: #( arg ).
 	self assert: cfg scope tempVarNames isEmpty.
-	self assert: cfg scope tempVectorVarNames equals: #( arg ).
+	self assert: cfg scope tempVectorVarNames isEmpty.
+	self assert: cfg scope outerCopiedVarNames equals: #( arg ).
 		
 	self assert: blockCFG scope argumentNames isEmpty.
 	self assert: blockCFG scope tempVarNames equals: #( x ).
-	self assert: blockCFG scope tempVectorVarNames equals: #( x ).
-	self assert: blockCFG scope copiedVars equals: {'0vector0' ->#( arg )} asOrderedDictionary
+	self assert: blockCFG scope tempVectorVarNames isEmpty.
+	self assert: blockCFG scope allIncomingCopiedVarNames equals: #( arg ).
 ]
 
 { #category : 'tests' }
@@ -76,7 +78,7 @@ DRScopeTest >> testMethodTwoArgsOneLocals [
 	
 	self assert: cfg scope argumentNames equals: #( argument1 argument2 ).
 	self assert: cfg scope tempVarNames equals: #( x ).
-	self assert: cfg scope tempVectorVarNames equals: #( argument1 argument2 x )
+	self assert: cfg scope tempVectorVarNames isEmpty.
 ]
 
 { #category : 'tests' }
@@ -85,17 +87,18 @@ DRScopeTest >> testMethodWithBlockNoArgsOneLocals [
 	| cfg blockCFG |
 	cfg := self generateDruidIRFor: #simpleMethodWithBlock.
 	blockCFG := cfg messageSends first arguments first blockCFG.
+	cfg applyOptimisation: DRCleanTemporaryInstructions.
 	
 	self assert: blockCFG scope outerScope equals: cfg scope.
 	
 	self assert: cfg scope argumentNames isEmpty.
 	self assert: cfg scope tempVarNames equals: #( tmp ).
-	self assert: cfg scope tempVectorVarNames equals: #( tmp ).
+	self assert: cfg scope tempVectorVarNames isEmpty.
 	
 	self assert: blockCFG scope argumentNames isEmpty.
 	self assert: blockCFG scope tempVarNames equals: #( x ).
-	self assert: blockCFG scope tempVectorVarNames equals: #( x ).
-	self assert: blockCFG scope copiedVars equals: {'0vector0' ->#( tmp )} asOrderedDictionary
+	self assert: blockCFG scope tempVectorVarNames isEmpty.
+	self assert: blockCFG scope allIncomingCopiedVarNames isEmpty.
 ]
 
 { #category : 'tests' }
@@ -104,6 +107,7 @@ DRScopeTest >> testMethodWithBlockOneArgsOneLocals [
 	| cfg blockCFG |
 	cfg := self generateDruidIRFor: #simpleMethodWithBlockWithArg.
 	blockCFG := cfg messageSends first arguments first blockCFG.
+	cfg applyOptimisation: DRCleanTemporaryInstructions.
 	
 	self assert: blockCFG scope outerScope equals: cfg scope.
 	
@@ -111,8 +115,8 @@ DRScopeTest >> testMethodWithBlockOneArgsOneLocals [
 	
 	self assert: blockCFG scope argumentNames equals: #( arg ).
 	self assert: blockCFG scope tempVarNames equals: #( x ).
-	self assert: blockCFG scope tempVectorVarNames equals: #( arg x ).
-	self assert: blockCFG scope copiedVars isEmpty
+	self assert: blockCFG scope tempVectorVarNames isEmpty.
+	self assert: blockCFG scope allIncomingCopiedVarNames isEmpty.
 ]
 
 { #category : 'tests' }
@@ -122,21 +126,22 @@ DRScopeTest >> testMethodWithNestedBlocksOneLocals [
 	cfg := self generateDruidIRFor: #methodBlockNested2ReadingOuterTemp.
 	blockCFG := cfg messageSends first arguments first blockCFG.
 	innerBlockCFG := blockCFG messageSends first arguments first blockCFG.
+	cfg applyOptimisation: DRCleanTemporaryInstructions.
 	
 	self assert: blockCFG scope outerScope equals: cfg scope.
 	self assert: innerBlockCFG scope outerScope equals: blockCFG scope.
 	
 	self assert: cfg scope argumentNames isEmpty.
-	self assert: cfg scope tempVarNames equals: #( temp ).
-	self assert: cfg scope tempVectorVarNames equals: #( temp ).
-	
+	self assert: cfg scope tempVectorVarNames isEmpty.
+	self assert: cfg scope outerCopiedVarNames equals: #( temp ).
+		
 	self assert: blockCFG scope argumentNames isEmpty.
 	self assert: blockCFG scope tempVarNames equals: #( x ).
-	self assert: blockCFG scope tempVectorVarNames equals: #( x ).
-	self assert: blockCFG scope copiedVars equals: {'0vector0' ->#( temp )} asOrderedDictionary.
+	self assert: blockCFG scope tempVectorVarNames isEmpty.
+	self assert: blockCFG scope allIncomingCopiedVarNames equals: #( temp ).
 	
 	self assert: innerBlockCFG scope argumentNames isEmpty.
 	self assert: innerBlockCFG scope tempVarNames equals: #( y ).
-	self assert: innerBlockCFG scope tempVectorVarNames equals: #( y ).
-	self assert: innerBlockCFG scope copiedVars equals: {'0vector0' ->#( temp ) . '0vector1' ->#( x )} asOrderedDictionary
+	self assert: innerBlockCFG scope tempVectorVarNames isEmpty.
+	self assert: blockCFG scope allIncomingCopiedVarNames equals: #( temp ).
 ]
