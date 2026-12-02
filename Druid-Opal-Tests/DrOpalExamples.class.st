@@ -99,6 +99,23 @@ DROpalExamples >> blockWithValue: arg [
 ]
 
 { #category : 'as yet unclassified' }
+DROpalExamples >> collisionInlineMethod [
+
+	| temp |
+	temp := 1.
+	^ self collisionInlinedMethod: [ temp ]
+]
+
+{ #category : 'as yet unclassified' }
+DROpalExamples >> collisionInlinedMethod: aBlock [
+
+	|temp|
+	temp := 2.
+	temp.
+	^ aBlock value
+]
+
+{ #category : 'as yet unclassified' }
 DROpalExamples >> complexInlineMethod [
 
 	| x |
@@ -169,6 +186,15 @@ DROpalExamples >> fillMask [
 DROpalExamples >> fillMask: anObject [
 
 	fillMask := anObject
+]
+
+{ #category : 'as yet unclassified' }
+DROpalExamples >> inlineMethodWithSuper [
+
+	| random |
+	random := Random seed: 42.
+	random := Random seed: 42.
+	^ random seed
 ]
 
 { #category : 'as yet unclassified' }

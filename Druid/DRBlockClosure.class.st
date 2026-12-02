@@ -147,6 +147,17 @@ DRBlockClosure >> outerTemporaries: aDictionary [
 	self operands: aDictionary values
 ]
 
+{ #category : 'replacing' }
+DRBlockClosure >> replaceOperand: anOperand by: anotherOperand [
+
+	| key |
+	"TODO: Improve this code for border cases and confirm this decision"
+	key := outerTemporaries keyAtValue: anOperand.
+	outerTemporaries at: key put: anotherOperand.
+
+	^ super replaceOperand: anOperand by: anotherOperand
+]
+
 { #category : 'SCCP' }
 DRBlockClosure >> sccpLatticeValueFor: sccp [ 
 	
@@ -155,9 +166,15 @@ DRBlockClosure >> sccpLatticeValueFor: sccp [
 ]
 
 { #category : 'initialization' }
-DRBlockClosure >> setMaybeClosureTo: aDRStackFrame [ 
-	
+DRBlockClosure >> setMaybeClosureTo: aDRStackFrame [
+
 	aDRStackFrame maybeClosure: self
+]
+
+{ #category : 'replacing' }
+DRBlockClosure >> supportConstantOperand [
+
+	^ false
 ]
 
 { #category : 'activation' }

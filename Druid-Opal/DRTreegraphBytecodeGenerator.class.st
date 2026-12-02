@@ -228,7 +228,13 @@ DRTreegraphBytecodeGenerator >> reorderOperands: operands [
 	operandStackMap at: (generationStack at: i) put: i ].
 	tempNames := (1 to: stackDepthToReorder) collect: [ :idx |
 		             ('swap' , idx asString) asSymbol ].
-	self haltIf: [ stackDepthToReorder > 9 ].
+	
+	(stackDepthToReorder > 10) ifTrue: [ 
+		'Long stack depth (' trace.
+		stackDepthToReorder trace.
+		') ' trace.
+		methodName traceCr ].
+	
 	"Store all values into temps"
 	opalBytecodeBuilder addTemps: tempNames.
 	tempNames do: [ :n |
@@ -289,6 +295,12 @@ DRTreegraphBytecodeGenerator >> targetAST [
 DRTreegraphBytecodeGenerator >> visitAddition: aDRAdd [
 
 	self sendMessage: #+ fromInstruction: aDRAdd
+]
+
+{ #category : 'visiting' }
+DRTreegraphBytecodeGenerator >> visitAnd: aDRAnd [
+
+	self sendMessage: #and: fromInstruction: aDRAnd
 ]
 
 { #category : 'visiting' }
@@ -363,9 +375,8 @@ DRTreegraphBytecodeGenerator >> visitBitShift: aDRBitShift [
 DRTreegraphBytecodeGenerator >> visitBlockClosure: aDRBlockClosure [
 
 	| compiledBlock blockCFG blockBytecodeGenerator copiedValues |
-
 	blockCFG := aDRBlockClosure blockCFG.
-	
+
 	blockCFG applyOptimisation: DRFrameInfoCleaner new.
 	blockCFG applyOptimisation: DRBranchCollapse new.
 	blockCFG applyOptimisation: DRPhiSimplication new.
@@ -375,16 +386,17 @@ DRTreegraphBytecodeGenerator >> visitBlockClosure: aDRBlockClosure [
 	blockCFG applyOptimisation: DRCleanScopes new.
 	blockCFG applyOptimisation: DRDeadCodeElimination new.
 	blockCFG applyOptimisation: DRCopyPropagation new.
-	
+
 	"First break critical edges so we can resolve phis into the right blocks"
 	DRBreakCriticalEdges new applyTo: blockCFG.
 	DRPhiInstructionStackScheluder new applyTo: blockCFG.
+	DRNonLocalVarsInPredecessorsScheluder new applyTo: blockCFG.
 	blockCFG applyOptimisation: DRDeadCodeElimination new.
 
-	
+
 	blockBytecodeGenerator := DRTreegraphBytecodeBlockGenerator new.
 	blockBytecodeGenerator blockScope: blockCFG scope.
-	blockBytecodeGenerator generateTargetASTFromIR: blockCFG.	
+	blockBytecodeGenerator generateTargetASTFromIR: blockCFG.
 	compiledBlock := blockBytecodeGenerator
 		                 compileBlockFrom: blockCFG
 		                 withScope: blockCFG scope.
@@ -620,6 +632,12 @@ DRTreegraphBytecodeGenerator >> visitNoop: aDRNoop [
 	"Do nothing"
 
 	
+]
+
+{ #category : 'visiting' }
+DRTreegraphBytecodeGenerator >> visitNotEqualsThan: aDRNotEqualsThanComparison inBranch: aDRBranchIfCondition [
+
+	self sendMessage: #'~=' fromInstruction: aDRBranchIfCondition
 ]
 
 { #category : 'visiting' }

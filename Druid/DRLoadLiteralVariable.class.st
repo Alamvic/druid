@@ -35,3 +35,9 @@ DRLoadLiteralVariable >> type [
 
 	^ self literal class asDRType
 ]
+
+{ #category : 'types' }
+DRLoadLiteralVariable >> typeWithAlreadySeen: aCollection [
+
+	^ self type
+]
