@@ -17,9 +17,16 @@ DRCleanTemporaryInstructions >> applyTo: cfg [
 ]
 
 { #category : 'accessing' }
-DRCleanTemporaryInstructions >> can: instr1 executeAfter: instr2 [
+DRCleanTemporaryInstructions >> can: storeInstr executeAfter: blockInstr [
 
-	^ instr2 isPostDominatedBy: instr1.
+	| blockBB storeBB |
+	blockBB := blockInstr basicBlock.
+	storeBB := storeInstr basicBlock.
+
+	(blockBB = storeBB and: [ blockInstr indexInBasicBlock < storeInstr indexInBasicBlock ])
+		ifTrue: [ ^ true ].
+
+	^ (self reachableBasicBlocksAfter: blockBB) includes: storeBB
 ]
 
 { #category : 'accessing' }
@@ -149,6 +156,23 @@ DRCleanTemporaryInstructions >> cleanTemporaryVariables: aDRMethodControlFlowGra
 
 	tempVectorVars do: [ :name | scope moveTempIntoTempVector: name ].
 	copiedVars do: [ :name | scope moveTempIntoCopied: name ]
+]
+
+{ #category : 'accessing' }
+DRCleanTemporaryInstructions >> reachableBasicBlocksAfter: aDRBasicBlock [
+
+	| visited worklist |
+	visited := IdentitySet new.
+	worklist := OrderedCollection withAll: aDRBasicBlock successors.
+
+	[ worklist isEmpty ] whileFalse: [
+		| current |
+		current := worklist removeFirst.
+		(visited includes: current) ifFalse: [
+			visited add: current.
+			worklist addAll: current successors ] ].
+
+	^ visited
 ]
 
 { #category : 'accessing' }
