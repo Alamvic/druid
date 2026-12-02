@@ -310,6 +310,16 @@ DRScope >> removeVariableNamed: name [
 	tempVars removeAllSuchThat: [ :temp | temp name = name ]
 ]
 
+{ #category : 'configure' }
+DRScope >> renameVariableNamed: oldName to: newName [
+
+	| index |
+	
+	index := tempVars findFirst: [ :var | var name = oldName ].
+	index > 0 ifTrue: [
+		tempVars at: index put: (TemporaryVariable named: newName) ]
+]
+
 { #category : 'accessing' }
 DRScope >> returnInstruction [
 	^ returnInstruction

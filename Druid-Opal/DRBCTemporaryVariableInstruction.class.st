@@ -70,3 +70,9 @@ DRBCTemporaryVariableInstruction >> variableName [
 
 	^ variableName
 ]
+
+{ #category : 'accessing' }
+DRBCTemporaryVariableInstruction >> variableName: name [
+
+	variableName:= name
+]

@@ -9,6 +9,7 @@ Class {
 { #category : 'accessing' }
 DRCleanTemporaryInstructions >> applyTo: cfg [
 	
+	self resolveNameConflictsIn: cfg.
 	self cleanScope: cfg scope for: cfg.
 
 	cfg blockClosures do: [ :blockClosure |
@@ -148,4 +149,31 @@ DRCleanTemporaryInstructions >> cleanTemporaryVariables: aDRMethodControlFlowGra
 
 	tempVectorVars do: [ :name | scope moveTempIntoTempVector: name ].
 	copiedVars do: [ :name | scope moveTempIntoCopied: name ]
+]
+
+{ #category : 'accessing' }
+DRCleanTemporaryInstructions >> resolveNameConflictsIn: cfg [
+
+	| usedNames |
+	usedNames := Set new.
+	usedNames
+		addAll: cfg scope allIncomingCopiedVarNames;
+		addAll: cfg scope argumentNames;
+		addAll: cfg scope tempVarNames.
+	
+	cfg scope withAllInlinedScopes allButFirst do: [ :inlinedScope |
+		| scopeInstructions scopeVarNames|
+		scopeInstructions := cfg allInstructionsWithScope: inlinedScope.
+		scopeVarNames := (inlinedScope tempVarNames , (scopeInstructions collect: #variableName)) asSet.
+		scopeVarNames do: [ :name |
+			(usedNames includes: name)
+				ifTrue: [
+					| newName |
+					newName := (name , '_' , inlinedScope id asString) asSymbol.
+					inlinedScope renameVariableNamed: name to: newName.
+					scopeInstructions
+						select: [ :inst | inst variableName = name ]
+						thenDo: [ :inst | inst variableName: newName ].
+					usedNames add: newName ]
+				ifFalse: [ usedNames add: name ] ] ]
 ]
