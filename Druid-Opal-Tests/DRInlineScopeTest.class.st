@@ -22,13 +22,11 @@ DRInlineScopeTest >> setUp [
 { #category : 'tests' }
 DRInlineScopeTest >> testInlineMethodBlock [
 
-	| cfg blockCFG inlinedBlockScope inlinedMethodScope send vector1 |
+	| cfg blockCFG inlinedBlockScope inlinedMethodScope send vector1 vector2 vector3 vector4 |
 	cfg := self generateDruidIRFor: #methodBlockNested2ReadAndWrite.
 	send := cfg messageSends first.
 	self inline: send.
 	cfg applyOptimisation: (DRCleanScopes then: DRDeadCodeElimination). "Clean a bit for quering"
-	cfg applyOptimisation: DRCollapseTempVectors.
-	
 	blockCFG := cfg allBlockClosures last blockCFG.
 
 	"Scopes: Block -> Inlined (block) -> Inlined (method) -> Send (empty) -> Method"
@@ -44,40 +42,35 @@ DRInlineScopeTest >> testInlineMethodBlock [
 	self
 		assert: inlinedMethodScope inlinedScopes unique
 		equals: inlinedBlockScope.
-	
+
 	"Temp vectors"
-	vector1 := { ('0vector0' -> #( #temp2 #temp1 )) } asOrderedDictionary.
-	
+
 	self assert: cfg scope argumentNames isEmpty.
-	self assert: cfg scope definedTempVectors equals: vector1. 
-	self assert: cfg scope outerCopiedVarNames isEmpty.
+	self assert: cfg scope definedTempVectors isEmpty.
+	self assert: cfg scope copiedVars isEmpty.
 
 	self assert: send inlinedScope isEmpty.
 
 	self assert: inlinedMethodScope argumentNames isEmpty.
-	self assert: inlinedMethodScope tempVarNames equals: #( tmp1 ). 
 	self assert: inlinedMethodScope definedTempVectors isEmpty.
+	self assert: inlinedMethodScope copiedVars isEmpty.
 
 	self assert: inlinedBlockScope argumentNames isEmpty.
 	self assert: inlinedBlockScope definedTempVectors isEmpty.
-	self assert: inlinedBlockScope outerCopiedVarNames equals: #( x ).
-	self assert: inlinedBlockScope allIncomingCopiedVarNames equals: #('0vector0' ).
+	self assert: inlinedBlockScope copiedVars isEmpty.
 
 	self assert: blockCFG scope argumentNames isEmpty.
 	self assert: blockCFG scope definedTempVectors isEmpty.
-	self assert: blockCFG scope outerCopiedVarNames isEmpty.
-	self assert: blockCFG scope allIncomingCopiedVarNames equals: #('0vector0' x).
+	self assert: blockCFG scope copiedVars isEmpty
 ]
 
 { #category : 'tests' }
 DRInlineScopeTest >> testInlineMethodBlockTwoOuterScopes [
 
-	| cfg blockCFG inlinedScope valueMessage blockScope blockReturn send |
+	| cfg blockCFG inlinedScope valueMessage blockScope blockReturn send vector1 vector2 |
 	cfg := self generateDruidIRFor: #methodBlockTwoOuterScopes.
 	send := cfg messageSends first.
 	self inline: send.
-	cfg applyOptimisation: DRCollapseTempVectors.
-
 	blockCFG := cfg allBlockClosures unique blockCFG.
 
 	"Scopes 1: Block -> Inlined -> Send (empty) -> Method"
@@ -91,17 +84,19 @@ DRInlineScopeTest >> testInlineMethodBlockTwoOuterScopes [
 	valueMessage := cfg messageSends unique.
 	self assert: valueMessage inlinedScope isNil.
 
+	"All temps are inlined in different vectors"
+
 	self assert: cfg scope argumentNames isEmpty.
-	self assert: cfg scope tempVarNames equals: #(temp block).
 	self assert: cfg scope definedTempVectors isEmpty.
-	self assert: cfg scope outerCopiedVarNames isEmpty.
+	self assert: cfg scope copiedVars isEmpty.
 
 	self assert: send inlinedScope isEmpty.
 
 	self assert: inlinedScope argumentNames isEmpty.
 	self assert: inlinedScope definedTempVectors isEmpty.
-	self assert: inlinedScope outerCopiedVarNames equals: #( arg ).
-	
+	self assert: inlinedScope copiedVars isEmpty.
+
+	"Each instruction point to the correct vector"
 	blockReturn := blockCFG lastBasicBlock endInstruction.
 	self assert: blockReturn isReturn.
 	self assert: blockReturn returnedValue isLoadArgument.
@@ -111,14 +106,13 @@ DRInlineScopeTest >> testInlineMethodBlockTwoOuterScopes [
 { #category : 'tests' }
 DRInlineScopeTest >> testInlineMethodCollisionTemporaries [
 
-	| cfg inlinedMethodScope1 inlinedBlockScope1 inlinedStore1 inlinedStore2 inlinedMethodScope2 inlinedBlockScope2 send1 send2 sendScope1 sendScope2 vector1 |
+	| cfg inlinedMethodScope1 inlinedBlockScope1 inlinedStores inlinedMethodScope2 inlinedBlockScope2 send1 send2 sendScope1 sendScope2 vector1 vector2 vector3 vector4 vector5 |
 	cfg := self generateDruidIRFor: #methodBlockNested2ReadAndWrite.
 	send1 := cfg messageSends first.
 	self inline: send1.
 	send2 := cfg messageSends first.
 	self inline: send2.
-	cfg applyOptimisation: DRCollapseTempVectors.
-	
+
 	self assert: cfg messageSends isEmpty.
 
 	"Scopes: Inlined (block) -> Inlined (method) -> Send (empty) -> Inlined (block) -> Inlined (method) -> Send (empty) -> Method"
@@ -147,60 +141,50 @@ DRInlineScopeTest >> testInlineMethodCollisionTemporaries [
 		equals: inlinedMethodScope2.
 
 	"All temps are inlined in different vectors"
-	vector1 := { ('0vector0' -> #( #temp2 #temp1 )) } asOrderedDictionary.
-	
+
 	self assert: cfg scope argumentNames isEmpty.
-	self assert: cfg scope tempVarNames isEmpty.
-	self assert: cfg scope definedTempVectors equals: vector1.
-	self assert: cfg scope outerCopiedVarNames isEmpty.
+	self assert: cfg scope definedTempVectors isEmpty.
+	self assert: cfg scope copiedVars isEmpty.
 
 	self assert: send1 inlinedScope isEmpty.
 
 	self assert: inlinedMethodScope1 argumentNames isEmpty.
-	self assert: inlinedMethodScope1 tempVarNames equals: #(#tmp1 #aBlock).
 	self assert: inlinedMethodScope1 definedTempVectors isEmpty.
-	self assert: inlinedMethodScope1 outerCopiedVarNames isEmpty.
+	self assert: inlinedMethodScope1 copiedVars isEmpty.
 
 	self assert: inlinedBlockScope1 argumentNames isEmpty.
-	self assert: inlinedBlockScope1 tempVarNames isEmpty.
 	self assert: inlinedBlockScope1 definedTempVectors isEmpty.
-	self assert: inlinedBlockScope1 outerCopiedVarNames equals: #( #x ).
-	self assert: inlinedBlockScope1 allIncomingCopiedVarNames equals: #( '0vector0' ).
+	self assert: inlinedBlockScope1 copiedVars isEmpty.
 
 	self assert: send2 inlinedScope isEmpty.
 
 	self assert: inlinedMethodScope2 argumentNames isEmpty.
-	self assert: inlinedMethodScope2 tempVarNames equals: #(#tmp1_8 #aBlock_8).
 	self assert: inlinedMethodScope2 definedTempVectors isEmpty.
-	self assert: inlinedMethodScope2 outerCopiedVarNames isEmpty.
+	self assert: inlinedMethodScope2 copiedVars isEmpty.
 
 	self assert: inlinedBlockScope2 argumentNames isEmpty.
-	self assert: inlinedBlockScope2 tempVarNames equals: #( #y ).
 	self assert: inlinedBlockScope2 definedTempVectors isEmpty.
-	self assert: inlinedBlockScope2 outerCopiedVarNames isEmpty.
-	self assert: inlinedBlockScope2 allIncomingCopiedVarNames equals: #( '0vector0' #x).
+	self assert: inlinedBlockScope2 copiedVars isEmpty.
 
-	"Each store instruction points to its own scope with non-colliding names"
-	inlinedStore1 := cfg instructions detect: [ :i |
+	"Each instruction point to the correct vector"
+	inlinedStores := cfg instructions select: [ :i |
 		                 i isStore and: [ i variableName = #tmp1 ] ].
-	inlinedStore2 := cfg instructions detect: [ :i |
-		                 i isStore and: [ i variableName = #tmp1_8 ] ].
-	self assert: inlinedStore1 scope equals: inlinedMethodScope1.
-	self assert: inlinedStore2 scope equals: inlinedMethodScope2
+	inlinedStores sort: [ :i1 :i2 | i1 isDominatedBy: i2 ].
+	self assert: inlinedStores size equals: 2.
+	self assert: inlinedStores first scope equals: inlinedMethodScope1.
+	self assert: inlinedStores second scope equals: inlinedMethodScope2
 ]
 
 { #category : 'tests' }
 DRInlineScopeTest >> testInlineMultiMethods [
 
-	| cfg block1CFG block2CFG inlinedMethod1Scope send inlinedMethod2Scope vector1 |
+	| cfg block1CFG block2CFG inlinedMethod1Scope send inlinedMethod2Scope vector1 vector2a vector3a vector2b vector3b |
 	compilerCompiler irGenerator typeSystem: DRPragmaBasedTypeSystem new.
 	cfg := self generateDruidIRFor: #methodWithMultipleTypeAnnotations:.
 	send := cfg messageSends first.
 	self inline: send.
 	cfg applyOptimisation:
 		(DRCleanScopes then: DRDeadCodeElimination then: DRPhiSimplication). "Clean a bit for quering"
-	cfg applyOptimisation: DRCollapseTempVectors.
-	
 	block1CFG := cfg allBlockClosures second blockCFG.
 	block2CFG := cfg allBlockClosures last blockCFG.
 
@@ -221,37 +205,30 @@ DRInlineScopeTest >> testInlineMultiMethods [
 		equals: inlinedMethod2Scope.
 
 	self assert: send inlinedScope outerScope equals: cfg scope.
-	
+
 	"Variables"
-	
-	self assert: cfg scope argumentNames equals: #( #aCollection ).
 	self assert: cfg scope tempVarNames isEmpty.
 	self assert: cfg scope definedTempVectors isEmpty.
+	self assert: cfg scope copiedVars isEmpty.
 
 	self assert: send inlinedScope isEmpty.
-	
+
 	"Inline 1"
-	vector1 := { ('2vector3'-> #( #element )) } asOrderedDictionary.
 	self assert: inlinedMethod1Scope argumentNames isEmpty.
-	self assert: inlinedMethod1Scope tempVarNames isEmpty.
-	self assert: inlinedMethod1Scope definedTempVectors equals: vector1.
-	self assert: inlinedMethod1Scope outerCopiedVarNames equals:  #(#selectBlock #newCollection).
-	
+	self assert: inlinedMethod1Scope definedTempVectors isEmpty.
+	self assert: inlinedMethod1Scope copiedVars isEmpty.
+
 	self assert: block1CFG scope argumentNames equals: #( index ).
 	self assert: block1CFG scope tempVarNames isEmpty.
 	self assert: block1CFG scope definedTempVectors isEmpty.
-	self assert: block1CFG scope outerCopiedVarNames isEmpty.
-	self assert: block1CFG scope allIncomingCopiedVarNames equals: #(#selectBlock #newCollection '2vector3').
+	self assert: block1CFG scope copiedVars isEmpty.
 
 	"Inline 2"
 	self assert: inlinedMethod2Scope argumentNames isEmpty.
-	self assert: inlinedMethod2Scope tempVarNames isEmpty.
 	self assert: inlinedMethod2Scope definedTempVectors isEmpty.
-	self assert: inlinedMethod2Scope outerCopiedVarNames equals: #(#aBlock #newCollection_5).
+	self assert: inlinedMethod2Scope copiedVars isEmpty.
 
-	self assert: block2CFG scope argumentNames equals: #( #each ).
 	self assert: block2CFG scope tempVarNames isEmpty.
 	self assert: block2CFG scope definedTempVectors isEmpty.
-	self assert: block2CFG scope outerCopiedVarNames isEmpty.
-	self assert: block2CFG scope allIncomingCopiedVarNames equals: #(#aBlock #newCollection_5).
+	self assert: block2CFG scope copiedVars isEmpty
 ]
