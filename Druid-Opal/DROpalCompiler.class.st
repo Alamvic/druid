@@ -32,8 +32,8 @@ DROpalCompiler class >> generateMethodFromCFG: aDRControlFlowGraph withSelector:
 	aDRControlFlowGraph applyOptimisation: DRDeadCodeElimination new.
 	aDRControlFlowGraph applyOptimisation: DRCleanControlFlow new.
 	aDRControlFlowGraph applyOptimisation: DRCopyPropagation new.
-	
-	bytecodeGenerator := DRBytecodeGenerator new.
+
+	bytecodeGenerator := DRTreegraphBytecodeGenerator new.
 	bytecodeGenerator class = DRBytecodeGenerator
 		ifTrue: [
 			DRLocalVariableInstructionScheluder new applyTo:

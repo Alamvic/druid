@@ -67,6 +67,13 @@ DRTreegraphBytecodeGenerator >> generateTargetASTFromIR: aDRControlFlowGraph met
 		self visitBasicBlock: block ]
 ]
 
+{ #category : 'API' }
+DRTreegraphBytecodeGenerator >> incomingCopiedVarNamesFor: scope [
+	"The copied variable names that this scope receives from enclosing scopes and that must be registered as temps when initializing it. A method generator receives none; the block generator adds its root scope incoming copies."
+
+	^ #(  )
+]
+
 { #category : 'initialization' }
 DRTreegraphBytecodeGenerator >> initialize [
 
@@ -107,27 +114,26 @@ DRTreegraphBytecodeGenerator >> instructionOperands: aDRInstruction [
 { #category : 'API' }
 DRTreegraphBytecodeGenerator >> interpretInitializeScope: scope [
 
-	| args  |	
+	| args ownLocalTemps |
 	args := scope argumentNames.
-	
-	"Add arguments"
-	args do: [ :arg| 
-		opalBytecodeBuilder addTemp: arg ].
-	
-	"Add temps copied from outer"
-	scope copiedVarNames do: [ :tmp| 
-		opalBytecodeBuilder addTemp: tmp ].
-		
-	"Add own temp vectors (could be many due to inlinings)"
+
+	"Arguments"
+	args do: [ :arg | opalBytecodeBuilder addTemp: arg ].
+
+	"Copied values incoming from outer scopes"
+	(self incomingCopiedVarNamesFor: scope) do: [ :var |
+		opalBytecodeBuilder addTemp: var ].
+
+	"Own local temps (regular tempVars + temps copied to inner blocks, excluding arguments)"
+	ownLocalTemps := scope tempVarNames
+	                 ,
+	                 (scope outerCopiedVarNames reject: [ :var |
+		                  args includes: var ]).
+	ownLocalTemps do: [ :var | opalBytecodeBuilder addTemp: var ].
+
+	"Own temp vectors (could be many due to inlinings)"
 	scope definedTempVectors keysAndValuesDo: [ :vector :temps |
-		self createTempVector: temps vectorName: vector
-		 ].
-	
-	"Store arguments to temp vectors"
-	args do: [ :arg | 
-		opalBytecodeBuilder pushTemp: arg.
-		opalBytecodeBuilder storeRemoteTemp: arg inVector: scope tempVectorName .
-		opalBytecodeBuilder popTop ].
+		self createTempVector: temps vectorName: vector ]
 ]
 
 { #category : 'testing' }
@@ -363,9 +369,8 @@ DRTreegraphBytecodeGenerator >> visitBitShift: aDRBitShift [
 DRTreegraphBytecodeGenerator >> visitBlockClosure: aDRBlockClosure [
 
 	| compiledBlock blockCFG blockBytecodeGenerator copiedValues |
-
 	blockCFG := aDRBlockClosure blockCFG.
-	
+
 	blockCFG applyOptimisation: DRFrameInfoCleaner new.
 	blockCFG applyOptimisation: DRBranchCollapse new.
 	blockCFG applyOptimisation: DRPhiSimplication new.
@@ -375,21 +380,20 @@ DRTreegraphBytecodeGenerator >> visitBlockClosure: aDRBlockClosure [
 	blockCFG applyOptimisation: DRCleanScopes new.
 	blockCFG applyOptimisation: DRDeadCodeElimination new.
 	blockCFG applyOptimisation: DRCopyPropagation new.
-	
+
 	"First break critical edges so we can resolve phis into the right blocks"
 	DRBreakCriticalEdges new applyTo: blockCFG.
 	DRPhiInstructionStackScheluder new applyTo: blockCFG.
 	blockCFG applyOptimisation: DRDeadCodeElimination new.
 
-	
 	blockBytecodeGenerator := DRTreegraphBytecodeBlockGenerator new.
 	blockBytecodeGenerator blockScope: blockCFG scope.
-	blockBytecodeGenerator generateTargetASTFromIR: blockCFG.	
+	blockBytecodeGenerator generateTargetASTFromIR: blockCFG.
 	compiledBlock := blockBytecodeGenerator
 		                 compileBlockFrom: blockCFG
 		                 withScope: blockCFG scope.
 
-	copiedValues := blockCFG scope copiedVarNames.
+	copiedValues := blockCFG scope allIncomingCopiedVarNames.
 
 	opalBytecodeBuilder
 		pushFullClosureCompiledBlock: compiledBlock
@@ -557,7 +561,7 @@ DRTreegraphBytecodeGenerator >> visitLessThan: aDRLessThanComparison inBranch: a
 { #category : 'ir-to-target' }
 DRTreegraphBytecodeGenerator >> visitLoadArgument: aDRLoadArgument [
 
-	opalBytecodeBuilder pushRemoteTemp: aDRLoadArgument variableName inVector: aDRLoadArgument scope tempVectorName
+	opalBytecodeBuilder pushTemp: aDRLoadArgument variableName
 ]
 
 { #category : 'ir-to-target' }
@@ -585,9 +589,14 @@ DRTreegraphBytecodeGenerator >> visitLoadReceiver: aDRLoadReceiver [
 { #category : 'visiting' }
 DRTreegraphBytecodeGenerator >> visitLoadTemporaryVariable: aDRLoadTemporaryVariable [
 
-	opalBytecodeBuilder
-		pushRemoteTemp: aDRLoadTemporaryVariable variableName value
-		inVector: aDRLoadTemporaryVariable scope tempVectorName
+	aDRLoadTemporaryVariable isInTempVector
+		ifTrue: [
+				opalBytecodeBuilder
+					pushRemoteTemp: aDRLoadTemporaryVariable variableName value
+					inVector: aDRLoadTemporaryVariable scope tempVectorName ]
+		ifFalse: [
+				opalBytecodeBuilder pushTemp:
+					aDRLoadTemporaryVariable variableName value ]
 ]
 
 { #category : 'ir-to-target' }
@@ -682,9 +691,14 @@ DRTreegraphBytecodeGenerator >> visitStoreLiteralVariable: aDRStoreLiteralVariab
 { #category : 'visiting' }
 DRTreegraphBytecodeGenerator >> visitStoreTempVar: aDRStoreTemporaryVariable [
 
-	opalBytecodeBuilder
-		storeRemoteTemp: aDRStoreTemporaryVariable variableName value
-		inVector: aDRStoreTemporaryVariable scope tempVectorName
+	aDRStoreTemporaryVariable isInTempVector
+		ifTrue: [
+				opalBytecodeBuilder
+					storeRemoteTemp: aDRStoreTemporaryVariable variableName value
+					inVector: aDRStoreTemporaryVariable scope tempVectorName ]
+		ifFalse: [
+				opalBytecodeBuilder storeTemp:
+					aDRStoreTemporaryVariable variableName value ]
 ]
 
 { #category : 'ir-to-target' }
