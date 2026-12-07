@@ -45,12 +45,6 @@ DRMethodControlFlowGraph >> allInstructionsWithScope: aDRScope [
 ]
 
 { #category : 'queries' }
-DRMethodControlFlowGraph >> argumentInstructions [
-
-	^ self instructions select: [ :i | i isLoadArgument ].
-]
-
-{ #category : 'queries' }
 DRMethodControlFlowGraph >> blockClosures [
 
 	| closures |
