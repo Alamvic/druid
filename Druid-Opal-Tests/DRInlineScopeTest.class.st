@@ -27,7 +27,7 @@ DRInlineScopeTest >> testInlineMethodBlock [
 	send := cfg messageSends first.
 	self inline: send.
 	cfg applyOptimisation: (DRCleanScopes then: DRDeadCodeElimination). "Clean a bit for quering"
-	cfg applyOptimisation: DRCleanTemporaryInstructions.
+	cfg applyOptimisation: DRCollapseTempVectors.
 	
 	blockCFG := cfg allBlockClosures last blockCFG.
 
@@ -76,7 +76,7 @@ DRInlineScopeTest >> testInlineMethodBlockTwoOuterScopes [
 	cfg := self generateDruidIRFor: #methodBlockTwoOuterScopes.
 	send := cfg messageSends first.
 	self inline: send.
-	cfg applyOptimisation: DRCleanTemporaryInstructions.
+	cfg applyOptimisation: DRCollapseTempVectors.
 
 	blockCFG := cfg allBlockClosures unique blockCFG.
 
@@ -117,7 +117,7 @@ DRInlineScopeTest >> testInlineMethodCollisionTemporaries [
 	self inline: send1.
 	send2 := cfg messageSends first.
 	self inline: send2.
-	cfg applyOptimisation: DRCleanTemporaryInstructions.
+	cfg applyOptimisation: DRCollapseTempVectors.
 	
 	self assert: cfg messageSends isEmpty.
 
@@ -199,7 +199,7 @@ DRInlineScopeTest >> testInlineMultiMethods [
 	self inline: send.
 	cfg applyOptimisation:
 		(DRCleanScopes then: DRDeadCodeElimination then: DRPhiSimplication). "Clean a bit for quering"
-	cfg applyOptimisation: DRCleanTemporaryInstructions.
+	cfg applyOptimisation: DRCollapseTempVectors.
 	
 	block1CFG := cfg allBlockClosures second blockCFG.
 	block2CFG := cfg allBlockClosures last blockCFG.

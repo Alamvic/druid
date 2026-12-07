@@ -41,7 +41,7 @@ DROpalCompiler class >> generateMethodFromCFG: aDRControlFlowGraph withSelector:
 		ifFalse: [ "First break critical edges so we can resolve phis into the right blocks"
 				DRBreakCriticalEdges new applyTo: aDRControlFlowGraph.
 				DRPhiInstructionStackScheluder new applyTo: aDRControlFlowGraph ].
-	aDRControlFlowGraph applyOptimisation: DRCleanTemporaryInstructions new.
+	aDRControlFlowGraph applyOptimisation: DRCollapseTempVectors new.
 	aDRControlFlowGraph applyOptimisation: DRDeadCodeElimination new.
 
 	bytecodeGenerator numArgs: numArgs.
