@@ -1,3 +1,13 @@
+"
+I am one method or block scope: its arguments and temporaries, and how each variable is allocated.
+
+- arguments: the method/block arguments defined here.
+- tempVars: temporaries defined here that stay plain local variables. The IR generator puts every temporary here; DRCollapseTempVectors moves the captured ones out.
+- outerCopiedVars: variables defined here that inner blocks capture read-only (captured arguments and read-only captured temporaries). They are passed by value to the blocks, so they are not shared through a TempVector.
+- tempVectorVars: variables defined here that must be shared with inner blocks through a TempVector, because they are written inside a block or written in this scope after a block that captures them. Moving a temporary there is what keeps its TempVector.
+
+DRCollapseTempVectors decides the allocation per variable (see isCopiedVariable: and isVectorVariable:); bytecode generation then allocates plain temps, copied values and TempVectors accordingly.
+"
 Class {
 	#name : 'DRScope',
 	#superclass : 'Object',
@@ -20,19 +30,19 @@ Class {
 
 { #category : 'query' }
 DRScope >> addArgumentIntoCopied: argName [
-	
+
 	| argToAdd |
-	(outerCopiedVars anySatisfy: [ :var | var name = argName ]) ifTrue: [ ^ self ].
+	(self isCopiedVariable: argName) ifTrue: [ ^ self ].
 
 	argToAdd := arguments
-		detect: [ :var | var name = argName ]
-		ifNone: [
-			(tempVars anySatisfy: [ :var | var name = argName ])
-				ifTrue: [ ^ self moveTempIntoCopied: argName ].
-			self error: 'Argument not found in scope: ' ].
+		            detect: [ :var | var name = argName ]
+		            ifNone: [
+				            (tempVars anySatisfy: [ :var | var name = argName ])
+					            ifTrue: [ ^ self moveTempIntoCopied: argName ].
+				            self error:
+					            'Argument not found in scope: ' , argName asString ].
 
 	outerCopiedVars add: argToAdd
-	
 ]
 
 { #category : 'configure' }
@@ -181,6 +191,12 @@ DRScope >> inlinedScopes [
 ]
 
 { #category : 'testing' }
+DRScope >> isCopiedVariable: varName [
+
+	^ outerCopiedVars anySatisfy: [ :var | var name = varName ]
+]
+
+{ #category : 'testing' }
 DRScope >> isEmpty [
 
 	arguments isEmpty ifFalse: [ ^ false ].
@@ -191,13 +207,19 @@ DRScope >> isEmpty [
 { #category : 'testing' }
 DRScope >> isInTempVector: varName [
 
-	^ tempVectorVars anySatisfy: [ :var | var name = varName ]
+	^ self isVectorVariable: varName
 ]
 
 { #category : 'testing' }
 DRScope >> isSend [
 
 	^ node isMessageSend
+]
+
+{ #category : 'testing' }
+DRScope >> isVectorVariable: varName [
+
+	^ tempVectorVars anySatisfy: [ :var | var name = varName ]
 ]
 
 { #category : 'query' }
@@ -232,34 +254,26 @@ DRScope >> lookupScopeForNode: anOCNode [
 
 { #category : 'query' }
 DRScope >> moveTempIntoCopied: tempName [
-	
+
 	| varToMove |
-	
-	(outerCopiedVars anySatisfy: [ :var | var name = tempName ]) ifTrue: [ ^ self ].
-		
-	varToMove := tempVars 
-		detect: [ :var | var name = tempName ]
-		ifNone: [ self error ].
+	(self isCopiedVariable: tempName) ifTrue: [ ^ self ].
+
+	varToMove := tempVars detect: [ :var | var name = tempName ].
 
 	tempVars remove: varToMove.
-	outerCopiedVars add: varToMove.
-	
+	outerCopiedVars add: varToMove
 ]
 
 { #category : 'query' }
 DRScope >> moveTempIntoTempVector: tempName [
-	
+
 	| varToMove |
-	
-	(tempVectorVars anySatisfy: [ :var | var name = tempName ]) ifTrue: [ ^ self ].
-		
-	varToMove := tempVars 
-		detect: [ :var | var name = tempName ]
-		ifNone: [ self error ].
+	(self isVectorVariable: tempName) ifTrue: [ ^ self ].
+
+	varToMove := tempVars detect: [ :var | var name = tempName ].
 
 	tempVars remove: varToMove.
-	tempVectorVars add: varToMove.
-	
+	tempVectorVars add: varToMove
 ]
 
 { #category : 'accessing' }
