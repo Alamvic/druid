@@ -2,8 +2,7 @@ Class {
 	#name : 'DRBlockIRGenerator',
 	#superclass : 'DRMethodIRGenerator',
 	#instVars : [
-		'variableFrame',
-		'closureInstruction'
+		'variableFrame'
 	],
 	#category : 'Druid-Opal-Compiler',
 	#package : 'Druid-Opal',
@@ -65,6 +64,7 @@ DRBlockIRGenerator >> visitArgumentVariableNode: aRBVariableNode [
 	| loadArg varName scope |
 	varName := aRBVariableNode name.
 	scope := self lookupScopeDefiningVariable: aRBVariableNode.
+
 	loadArg := self
 		           addInstructionFrom: aRBVariableNode
 		           instructionKind: DRBCLoadArgument
@@ -72,7 +72,7 @@ DRBlockIRGenerator >> visitArgumentVariableNode: aRBVariableNode [
 
 	loadArg argName: varName. "Is it required?"
 	loadArg scope: scope.
-	
+
 	^ loadArg
 ]
 

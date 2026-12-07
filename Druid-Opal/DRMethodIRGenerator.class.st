@@ -48,14 +48,13 @@ DRMethodIRGenerator >> blockClosureFor: aRBBlockNode [
 
 	block := self
 		         addInstructionFrom: aRBBlockNode
-		         instructionKind: DRBlockClosure
-		         operands: {}.
+		         instructionKind: DRBlockClosure.
 
 	^ block
-		blockNode: aRBBlockNode;
-		outerContext: self topFrame;
-		outerTemporaries: allTemporaries;
-		yourself
+		  blockNode: aRBBlockNode;
+		  outerContext: self topFrame;
+		  outerTemporaries: allTemporaries;
+		  yourself
 ]
 
 { #category : 'building' }
