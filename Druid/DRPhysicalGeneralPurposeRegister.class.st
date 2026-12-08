@@ -1,8 +1,8 @@
 Class {
 	#name : 'DRPhysicalGeneralPurposeRegister',
 	#superclass : 'DRPhysicalRegister',
-	#category : 'Druid-Cogit-IR',
-	#package : 'Druid-Cogit',
+	#category : 'Druid-IR',
+	#package : 'Druid',
 	#tag : 'IR'
 }
 
@@ -32,7 +32,7 @@ DRPhysicalGeneralPurposeRegister >> acceptVisitor: aVisitor [
 
 { #category : 'memory' }
 DRPhysicalGeneralPurposeRegister >> asMemoryAddress [
-	
+
 	^ DRAbsoluteMemoryAddress register: self
 ]
 
@@ -44,19 +44,19 @@ DRPhysicalGeneralPurposeRegister >> printResult [
 
 { #category : 'register allocation' }
 DRPhysicalGeneralPurposeRegister >> returnToAllocator: aRegisterAllocator [
-	
+
 	aRegisterAllocator returnIntegerRegister: self
 ]
 
 { #category : 'cogit-generation' }
 DRPhysicalGeneralPurposeRegister >> rtlOperandQualifier [
-	
+
 	^ 'R:'
 ]
 
 { #category : 'register allocation' }
-DRPhysicalGeneralPurposeRegister >> takeFromAllocator: aRegisterAllocator [ 
-	
+DRPhysicalGeneralPurposeRegister >> takeFromAllocator: aRegisterAllocator [
+
 	aRegisterAllocator takeIntegerRegister: self
 ]
 

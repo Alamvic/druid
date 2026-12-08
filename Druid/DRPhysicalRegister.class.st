@@ -1,28 +1,27 @@
 Class {
 	#name : 'DRPhysicalRegister',
 	#superclass : 'DRRegister',
-	#category : 'Druid-Cogit-IR',
-	#package : 'Druid-Cogit',
+	#category : 'Druid-IR',
+	#package : 'Druid',
 	#tag : 'IR'
 }
 
 { #category : 'testing' }
 DRPhysicalRegister >> isInvariantFrom: loop [
-
 	"Since this is a physical register, it doestn't follows SSA form "
 
 	^ false
 ]
 
 { #category : 'cogit-generation' }
-DRPhysicalRegister >> isPhysicalRegister [ 
+DRPhysicalRegister >> isPhysicalRegister [
 
 	^ true
 ]
 
 { #category : 'register allocation' }
 DRPhysicalRegister >> returnToAllocator: aRegisterAllocator [
-	
+
 	self subclassResponsibility
 ]
 
@@ -33,7 +32,7 @@ DRPhysicalRegister >> sccpLatticeValueFor: sccp [
 ]
 
 { #category : 'register allocation' }
-DRPhysicalRegister >> takeFromAllocator: aRegisterAllocator [ 
-	
+DRPhysicalRegister >> takeFromAllocator: aRegisterAllocator [
+
 	self subclassResponsibility
 ]
