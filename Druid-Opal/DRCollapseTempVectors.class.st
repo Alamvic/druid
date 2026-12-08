@@ -22,7 +22,15 @@ DRCollapseTempVectors >> applyTo: cfg [
 { #category : 'accessing' }
 DRCollapseTempVectors >> can: storeInstr executeAfter: blockInstr [
 
-	^ storeInstr isDominatedBy: blockInstr
+	| blockBB storeBB |
+	blockBB := blockInstr basicBlock.
+	storeBB := storeInstr basicBlock.
+
+	(blockBB = storeBB and: [
+		 blockInstr indexInBasicBlock < storeInstr indexInBasicBlock ])
+		ifTrue: [ ^ true ].
+
+	^ (self reachableBasicBlocksAfter: blockBB) includes: storeBB
 ]
 
 { #category : 'accessing' }
@@ -98,6 +106,23 @@ DRCollapseTempVectors >> collapseTempVectors: aDRMethodControlFlowGraph inScope:
 
 	tempVectorVars do: [ :name | scope moveTempIntoTempVector: name ].
 	copiedVars do: [ :name | scope moveTempIntoCopied: name ]
+]
+
+{ #category : 'accessing' }
+DRCollapseTempVectors >> reachableBasicBlocksAfter: aDRBasicBlock [
+
+	| visited worklist |
+	visited := IdentitySet new.
+	worklist := OrderedCollection withAll: aDRBasicBlock successors.
+
+	[ worklist isEmpty ] whileFalse: [
+			| current |
+			current := worklist removeFirst.
+			(visited includes: current) ifFalse: [
+					visited add: current.
+					worklist addAll: current successors ] ].
+
+	^ visited
 ]
 
 { #category : 'accessing' }
