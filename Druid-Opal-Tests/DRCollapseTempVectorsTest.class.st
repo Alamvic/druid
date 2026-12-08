@@ -1,27 +1,12 @@
+"
+I test DRCollapseTempVectors: applying it to the IR of DROpalExamples methods, I assert how each scope variable is allocated afterwards - plain temp, copied to blocks, or TempVector - including for inlined scopes.
+"
 Class {
 	#name : 'DRCollapseTempVectorsTest',
-	#superclass : 'DRBytecodeGeneratorTest',
+	#superclass : 'DRMethodOptimizationTest',
 	#category : 'Druid-Opal-Tests',
 	#package : 'Druid-Opal-Tests'
 }
-
-{ #category : 'tests' }
-DRCollapseTempVectorsTest >> generateIRFor: aSelector [
-
-	^ DRMethodCompilerCompiler new generateDruidIRFor:
-		  (DROpalExamples lookupSelector: aSelector)
-]
-
-{ #category : 'tests' }
-DRCollapseTempVectorsTest >> generateInlineIRFor: aSelector [
-
-	| compiler |
-	compiler := DRMethodCompilerCompiler new.
-	compiler irGenerator: DRMethodIRGenerator new.
-	compiler irGenerator typeSystem: DRCustomisationTypeSystem new.
-	^ compiler generateDruidIRFor:
-		  (DROpalExamples lookupSelector: aSelector)
-]
 
 { #category : 'transforming' }
 DRCollapseTempVectorsTest >> inline: aDRMessageSend [
@@ -29,29 +14,45 @@ DRCollapseTempVectorsTest >> inline: aDRMessageSend [
 	DRInline new inline: aDRMessageSend
 ]
 
-{ #category : 'tests' }
-DRCollapseTempVectorsTest >> testArgumentIsCopied [
+{ #category : 'running' }
+DRCollapseTempVectorsTest >> setUp [
 
-	self assertCompilationNoInlineFor: #simpleMethodWithBlockReadingArgVariable: fromClass: DROpalExamples arguments: {0}.
+	super setUp.
+	compilerCompiler irGenerator typeSystem:
+		DRCustomisationTypeSystem new
 ]
 
 { #category : 'tests' }
-DRCollapseTempVectorsTest >> testArgumentNotInVector [
+DRCollapseTempVectorsTest >> testArgumentNotCapturedStaysArgument [
 
-	self assertCompilationNoInlineFor: #simpleMethodWith1Arg: fromClass: DROpalExamples arguments: {0}.
+	| cfg |
+	cfg := self generateDruidIRFor: #simpleMethodWith1Arg:.
+	cfg applyOptimisation: DRCollapseTempVectors.
+
+	self
+		assert: cfg scope argumentNames equals: #( argument );
+		assert: cfg scope outerCopiedVarNames isEmpty;
+		assert: cfg scope tempVectorVarNames isEmpty;
+		deny: (cfg scope isCopiedVariable: #argument);
+		deny: (cfg scope isVectorVariable: #argument)
 ]
 
 { #category : 'tests' }
-DRCollapseTempVectorsTest >> testConditionalStoreAfterIsVectorWithCondition [
+DRCollapseTempVectorsTest >> testConditionalStoreAfterBlockIsVector [
 
-	self assertCompilationNoInlineFor: #methodBlockTempConditionalWritingAfter fromClass: DROpalExamples arguments: {}.
+	| cfg |
+	cfg := self generateDruidIRFor:
+		       #methodBlockTempConditionalWritingAfter.
+	cfg applyOptimisation: DRCollapseTempVectors.
+
+	self assert: (cfg scope isVectorVariable: #t)
 ]
 
 { #category : 'tests' }
 DRCollapseTempVectorsTest >> testInlineMethodBlock [
 
 	| cfg blockCFG inlinedBlockScope inlinedMethodScope send vector1 |
-	cfg := self generateInlineIRFor: #methodBlockNested2ReadAndWrite.
+	cfg := self generateDruidIRFor: #methodBlockNested2ReadAndWrite.
 	send := cfg messageSends first.
 	self inline: send.
 	cfg applyOptimisation: (DRCleanScopes then: DRDeadCodeElimination). "Clean a bit for quering"
@@ -105,7 +106,7 @@ DRCollapseTempVectorsTest >> testInlineMethodBlock [
 DRCollapseTempVectorsTest >> testInlineMethodBlockTwoOuterScopes [
 
 	| cfg blockCFG inlinedScope valueMessage blockScope blockReturn send |
-	cfg := self generateInlineIRFor: #methodBlockTwoOuterScopes.
+	cfg := self generateDruidIRFor: #methodBlockTwoOuterScopes.
 	send := cfg messageSends first.
 	self inline: send.
 	cfg applyOptimisation: DRCollapseTempVectors.
@@ -144,7 +145,7 @@ DRCollapseTempVectorsTest >> testInlineMethodBlockTwoOuterScopes [
 DRCollapseTempVectorsTest >> testInlineMethodCollisionTemporaries [
 
 	| cfg inlinedMethodScope1 inlinedBlockScope1 inlinedStore1 inlinedStore2 inlinedMethodScope2 inlinedBlockScope2 send1 send2 sendScope1 sendScope2 vector1 |
-	cfg := self generateInlineIRFor: #methodBlockNested2ReadAndWrite.
+	cfg := self generateDruidIRFor: #methodBlockNested2ReadAndWrite.
 	send1 := cfg messageSends first.
 	self inline: send1.
 	send2 := cfg messageSends first.
@@ -234,7 +235,7 @@ DRCollapseTempVectorsTest >> testInlineMultiMethods [
 
 	| cfg block1CFG block2CFG inlinedMethod1Scope send inlinedMethod2Scope vector1 |
 	compilerCompiler irGenerator typeSystem: DRPragmaBasedTypeSystem new.
-	cfg := self generateInlineIRFor: #methodWithMultipleTypeAnnotations:.
+	cfg := self generateDruidIRFor: #methodWithMultipleTypeAnnotations:.
 	send := cfg messageSends first.
 	self inline: send.
 	cfg applyOptimisation:
@@ -308,7 +309,8 @@ DRCollapseTempVectorsTest >> testInlineMultiMethods [
 DRCollapseTempVectorsTest >> testMethodOneArgsWithBlockOneLocals [
 
 	| cfg blockCFG |
-	cfg := self generateIRFor: #simpleMethodWithBlockReadingArgVariable:.
+	cfg := self generateDruidIRFor:
+		       #simpleMethodWithBlockReadingArgVariable:.
 	blockCFG := cfg messageSends first arguments first blockCFG.
 	cfg applyOptimisation: DRCollapseTempVectors.
 
@@ -331,7 +333,7 @@ DRCollapseTempVectorsTest >> testMethodOneArgsWithBlockOneLocals [
 DRCollapseTempVectorsTest >> testMethodWithBlockNoArgsOneLocals [
 
 	| cfg blockCFG |
-	cfg := self generateIRFor: #simpleMethodWithBlock.
+	cfg := self generateDruidIRFor: #simpleMethodWithBlock.
 	blockCFG := cfg messageSends first arguments first blockCFG.
 	cfg applyOptimisation: DRCollapseTempVectors.
 
@@ -351,7 +353,7 @@ DRCollapseTempVectorsTest >> testMethodWithBlockNoArgsOneLocals [
 DRCollapseTempVectorsTest >> testMethodWithBlockOneArgsOneLocals [
 
 	| cfg blockCFG |
-	cfg := self generateIRFor: #simpleMethodWithBlockWithArg.
+	cfg := self generateDruidIRFor: #simpleMethodWithBlockWithArg.
 	blockCFG := cfg messageSends first arguments first blockCFG.
 	cfg applyOptimisation: DRCollapseTempVectors.
 
@@ -369,7 +371,7 @@ DRCollapseTempVectorsTest >> testMethodWithBlockOneArgsOneLocals [
 DRCollapseTempVectorsTest >> testMethodWithNestedBlocksOneLocals [
 
 	| cfg blockCFG innerBlockCFG |
-	cfg := self generateIRFor: #methodBlockNested2ReadingOuterTemp.
+	cfg := self generateDruidIRFor: #methodBlockNested2ReadingOuterTemp.
 	blockCFG := cfg messageSends first arguments first blockCFG.
 	innerBlockCFG := blockCFG messageSends first arguments first blockCFG.
 	cfg applyOptimisation: DRCollapseTempVectors.
@@ -397,25 +399,60 @@ DRCollapseTempVectorsTest >> testMethodWithNestedBlocksOneLocals [
 ]
 
 { #category : 'tests' }
-DRCollapseTempVectorsTest >> testStoreAfterIsVector [
+DRCollapseTempVectorsTest >> testStoreAfterConditionalBlockIsVector [
 
-	self assertCompilationNoInlineFor: #methodBlockTempWritingAfter fromClass: DROpalExamples arguments: {}.
+	| cfg |
+	cfg := self generateDruidIRFor: #methodBlockConditionTempWritingAfter.
+	cfg applyOptimisation: DRCollapseTempVectors.
+
+	self assert: (cfg scope isVectorVariable: #t)
 ]
 
 { #category : 'tests' }
-DRCollapseTempVectorsTest >> testStoreAfterIsVectorWithCondition [
+DRCollapseTempVectorsTest >> testStoreAfterIsVector [
 
-	self assertCompilationNoInlineFor: #methodBlockConditionTempWritingAfter fromClass: DROpalExamples arguments: {}.
+	| cfg |
+	cfg := self generateDruidIRFor: #methodBlockTempWritingAfter.
+	cfg applyOptimisation: DRCollapseTempVectors.
+
+	self assert: (cfg scope isVectorVariable: #t)
 ]
 
 { #category : 'tests' }
 DRCollapseTempVectorsTest >> testStoreBeforeIsCopied [
 
-	self assertCompilationNoInlineFor: #methodBlockTempCopied fromClass: DROpalExamples arguments: {}.
+	| cfg |
+	cfg := self generateDruidIRFor: #methodBlockTempCopied.
+	cfg applyOptimisation: DRCollapseTempVectors.
+
+	self
+		assert: (cfg scope isCopiedVariable: #t);
+		assert: cfg scope tempVectorVarNames isEmpty
 ]
 
 { #category : 'tests' }
 DRCollapseTempVectorsTest >> testStoreInsideIsVector [
 
-	self assertCompilationNoInlineFor: #methodBlockTempWritingInside fromClass: DROpalExamples arguments: {}.
+	| cfg |
+	cfg := self generateDruidIRFor: #methodBlockTempWritingInside.
+	cfg applyOptimisation: DRCollapseTempVectors.
+
+	self
+		assert: (cfg scope isVectorVariable: #t);
+		assert: cfg scope outerCopiedVarNames isEmpty
+]
+
+{ #category : 'tests' }
+DRCollapseTempVectorsTest >> testTempWrittenInLoopIsVector [
+
+	| cfg |
+	cfg := self generateDruidIRFor:
+		       #simpleMethodWithBlockWhileTrueWithTemp.
+	cfg applyOptimisation: DRCollapseTempVectors.
+
+	self
+		assert: (cfg scope withAllInlinedScopes anySatisfy: [ :scope |
+					 scope isVectorVariable: #temp ]);
+		deny: (cfg scope withAllInlinedScopes anySatisfy: [ :scope |
+					 scope isCopiedVariable: #temp ])
 ]
