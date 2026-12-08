@@ -53,24 +53,22 @@ DRBytecodeGenerator >> initialize [
 { #category : 'API' }
 DRBytecodeGenerator >> interpretInitializeScope: scope [
 
-	| args |
+	| args ownLocalTemps |
 	args := scope argumentNames.
 
-	"Add arguments"
+	"Arguments"
 	args do: [ :arg | builder addTemp: arg ].
 
-	"Add temps copied from outer"
-	scope copiedVarNames do: [ :tmp | builder addTemp: tmp ].
+	"Own local temps (regular tempVars + temps copied to inner blocks, excluding arguments)"
+	ownLocalTemps := scope tempVarNames
+	                 ,
+	                 (scope outerCopiedVarNames reject: [ :var |
+		                  args includes: var ]).
+	ownLocalTemps do: [ :var | builder addTemp: var ].
 
-	"Add own temp vectors (could be many due to inlinings)"
+	"Own temp vectors (could be many due to inlinings)"
 	scope definedTempVectors keysAndValuesDo: [ :vector :temps |
-		self createTempVector: temps vectorName: vector ].
-
-	"Store arguments to temp vectors"
-	args do: [ :arg |
-			builder pushTemp: arg.
-			builder storeRemoteTemp: arg inVector: scope tempVectorName.
-			builder popTop ]
+		self createTempVector: temps vectorName: vector ]
 ]
 
 { #category : 'testing' }
@@ -217,8 +215,7 @@ DRBytecodeGenerator >> visitBlockClosure: aDRBlockClosure [
 		                 compileBlockFrom: blockCFG
 		                 withScope: blockCFG scope.
 
-	copiedValues := blockCFG scope copiedVarNames.
-
+	copiedValues := blockCFG scope allIncomingCopiedVarNames.
 	builder
 		pushFullClosureCompiledBlock: compiledBlock
 		copiedValues: copiedValues
@@ -328,9 +325,7 @@ DRBytecodeGenerator >> visitLessThan: aDRLessThanComparison inBranch: aDRBranchI
 { #category : 'ir-to-target' }
 DRBytecodeGenerator >> visitLoadArgument: aDRLoadArgument [
 
-	builder
-		pushRemoteTemp: aDRLoadArgument variableName
-		inVector: aDRLoadArgument scope tempVectorName
+	builder pushTemp: aDRLoadArgument variableName
 ]
 
 { #category : 'ir-to-target' }
@@ -365,9 +360,12 @@ DRBytecodeGenerator >> visitLoadReceiver: aDRLoadReceiver [
 { #category : 'visiting' }
 DRBytecodeGenerator >> visitLoadTemporaryVariable: aDRLoadTemporaryVariable [
 
-	builder
-		pushRemoteTemp: aDRLoadTemporaryVariable variableName
-		inVector: aDRLoadTemporaryVariable scope tempVectorName
+	aDRLoadTemporaryVariable isInTempVector
+		ifTrue: [
+				builder
+					pushRemoteTemp: aDRLoadTemporaryVariable variableName
+					inVector: aDRLoadTemporaryVariable scope tempVectorName ]
+		ifFalse: [ builder pushTemp: aDRLoadTemporaryVariable variableName ]
 ]
 
 { #category : 'ir-to-target' }
@@ -490,9 +488,13 @@ DRBytecodeGenerator >> visitStoreTempVar: aDRStoreTemporaryVariable [
 
 	value acceptVisitor: self.
 
-	builder
-		storeRemoteTemp: aDRStoreTemporaryVariable variableName value
-		inVector: aDRStoreTemporaryVariable scope tempVectorName.
+	aDRStoreTemporaryVariable isInTempVector
+		ifTrue: [
+				builder
+					storeRemoteTemp: aDRStoreTemporaryVariable variableName
+					inVector: aDRStoreTemporaryVariable scope tempVectorName ]
+		ifFalse: [
+		builder storeTemp: aDRStoreTemporaryVariable variableName value ].
 
 	"Stores should not have users, only block closures catch temporaries"
 	self assert: (aDRStoreTemporaryVariable users allSatisfy: [ :each |
