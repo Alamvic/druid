@@ -23,9 +23,9 @@ DRBCTemporaryVariableInstruction >> address: aDRValue [
 ]
 
 { #category : 'accessing' }
-DRBCTemporaryVariableInstruction >> isInTempVector [ 
+DRBCTemporaryVariableInstruction >> isInTempVector [
 
-	^ self scope isInTempVector: self variableName
+	^ self scope isVectorVariable: self variableName
 ]
 
 { #category : 'testing' }

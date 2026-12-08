@@ -205,12 +205,6 @@ DRScope >> isEmpty [
 ]
 
 { #category : 'testing' }
-DRScope >> isInTempVector: varName [
-
-	^ self isVectorVariable: varName
-]
-
-{ #category : 'testing' }
 DRScope >> isSend [
 
 	^ node isMessageSend
