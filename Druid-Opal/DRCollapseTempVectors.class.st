@@ -21,6 +21,7 @@ DRCollapseTempVectors >> applyTo: cfg [
 
 { #category : 'accessing' }
 DRCollapseTempVectors >> can: storeInstr executeAfter: blockInstr [
+	"Whether storeInstr may execute after blockInstr: later in the same basic block, or in a basic block reachable from blockInstr's one. Reachability, not dominance: a store in a loop header is reachable from a closure in the loop body (back-edge) without being dominated by it, and the variable must still be in a TempVector then (see DROldBytecodeGeneratorTest>>testOpalExamples)."
 
 	| blockBB storeBB |
 	blockBB := blockInstr basicBlock.
