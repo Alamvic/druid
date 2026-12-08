@@ -22,7 +22,7 @@ DRInlineScopeTest >> setUp [
 { #category : 'tests' }
 DRInlineScopeTest >> testInlineMethodBlock [
 
-	| cfg blockCFG inlinedBlockScope inlinedMethodScope send vector1 vector2 vector3 vector4 |
+	| cfg blockCFG inlinedBlockScope inlinedMethodScope send |
 	cfg := self generateDruidIRFor: #methodBlockNested2ReadAndWrite.
 	send := cfg messageSends first.
 	self inline: send.
@@ -67,7 +67,7 @@ DRInlineScopeTest >> testInlineMethodBlock [
 { #category : 'tests' }
 DRInlineScopeTest >> testInlineMethodBlockTwoOuterScopes [
 
-	| cfg blockCFG inlinedScope valueMessage blockScope blockReturn send vector1 vector2 |
+	| cfg blockCFG inlinedScope valueMessage blockScope blockReturn send |
 	cfg := self generateDruidIRFor: #methodBlockTwoOuterScopes.
 	send := cfg messageSends first.
 	self inline: send.
@@ -84,7 +84,7 @@ DRInlineScopeTest >> testInlineMethodBlockTwoOuterScopes [
 	valueMessage := cfg messageSends unique.
 	self assert: valueMessage inlinedScope isNil.
 
-	"All temps are inlined in different vectors"
+	"No temp vectors are defined before collapsing"
 
 	self assert: cfg scope argumentNames isEmpty.
 	self assert: cfg scope definedTempVectors isEmpty.
@@ -96,7 +96,7 @@ DRInlineScopeTest >> testInlineMethodBlockTwoOuterScopes [
 	self assert: inlinedScope definedTempVectors isEmpty.
 	self assert: inlinedScope copiedVars isEmpty.
 
-	"Each instruction point to the correct vector"
+	"Each instruction points to the correct scope"
 	blockReturn := blockCFG lastBasicBlock endInstruction.
 	self assert: blockReturn isReturn.
 	self assert: blockReturn returnedValue isLoadArgument.
@@ -106,7 +106,7 @@ DRInlineScopeTest >> testInlineMethodBlockTwoOuterScopes [
 { #category : 'tests' }
 DRInlineScopeTest >> testInlineMethodCollisionTemporaries [
 
-	| cfg inlinedMethodScope1 inlinedBlockScope1 inlinedStores inlinedMethodScope2 inlinedBlockScope2 send1 send2 sendScope1 sendScope2 vector1 vector2 vector3 vector4 vector5 |
+	| cfg inlinedMethodScope1 inlinedBlockScope1 inlinedStores inlinedMethodScope2 inlinedBlockScope2 send1 send2 sendScope1 sendScope2 |
 	cfg := self generateDruidIRFor: #methodBlockNested2ReadAndWrite.
 	send1 := cfg messageSends first.
 	self inline: send1.
@@ -140,7 +140,7 @@ DRInlineScopeTest >> testInlineMethodCollisionTemporaries [
 		assert: inlinedBlockScope2 outerScope
 		equals: inlinedMethodScope2.
 
-	"All temps are inlined in different vectors"
+	"No temp vectors are defined before collapsing"
 
 	self assert: cfg scope argumentNames isEmpty.
 	self assert: cfg scope definedTempVectors isEmpty.
@@ -166,7 +166,7 @@ DRInlineScopeTest >> testInlineMethodCollisionTemporaries [
 	self assert: inlinedBlockScope2 definedTempVectors isEmpty.
 	self assert: inlinedBlockScope2 copiedVars isEmpty.
 
-	"Each instruction point to the correct vector"
+	"Each instruction points to the correct scope"
 	inlinedStores := cfg instructions select: [ :i |
 		                 i isStore and: [ i variableName = #tmp1 ] ].
 	inlinedStores sort: [ :i1 :i2 | i1 isDominatedBy: i2 ].
@@ -178,7 +178,7 @@ DRInlineScopeTest >> testInlineMethodCollisionTemporaries [
 { #category : 'tests' }
 DRInlineScopeTest >> testInlineMultiMethods [
 
-	| cfg block1CFG block2CFG inlinedMethod1Scope send inlinedMethod2Scope vector1 vector2a vector3a vector2b vector3b |
+	| cfg block1CFG block2CFG inlinedMethod1Scope send inlinedMethod2Scope |
 	compilerCompiler irGenerator typeSystem: DRPragmaBasedTypeSystem new.
 	cfg := self generateDruidIRFor: #methodWithMultipleTypeAnnotations:.
 	send := cfg messageSends first.
