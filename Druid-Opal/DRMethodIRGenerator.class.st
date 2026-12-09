@@ -51,10 +51,10 @@ DRMethodIRGenerator >> blockClosureFor: aRBBlockNode [
 		         instructionKind: DRBlockClosure.
 
 	^ block
-		blockNode: aRBBlockNode;
-		outerContext: self topFrame;
-		outerTemporaries: allTemporaries;
-		yourself
+		  blockNode: aRBBlockNode;
+		  outerContext: self topFrame;
+		  outerTemporaries: allTemporaries;
+		  yourself
 ]
 
 { #category : 'building' }

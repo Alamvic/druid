@@ -5,23 +5,25 @@ Class {
 		'base',
 		'offset'
 	],
-	#category : 'Druid-Cogit-IR',
-	#package : 'Druid-Cogit',
+	#category : 'Druid-IR',
+	#package : 'Druid',
 	#tag : 'IR'
 }
 
 { #category : 'visiting' }
-DRBaseOffsetMemoryAddress >> acceptVisitor: aVisitor [ 
-	
+DRBaseOffsetMemoryAddress >> acceptVisitor: aVisitor [
+
 	^ aVisitor visitBaseOffsetMemoryAddress: self
 ]
 
 { #category : 'meta-data' }
 DRBaseOffsetMemoryAddress >> asDependencyList [
-
 	"Return myself as a list of dependencies, independently of MY dependencies.
-	I reprensent a dependency to my base and offset"	
-	^ { base . offset asDRValue }
+	I reprensent a dependency to my base and offset"
+
+	^ {
+		  base.
+		  offset asDRValue }
 ]
 
 { #category : 'accessing' }
@@ -58,7 +60,7 @@ DRBaseOffsetMemoryAddress >> offset: anObject [
 { #category : 'accessing' }
 DRBaseOffsetMemoryAddress >> operands [
 
-	^ { 
+	^ {
 		  base.
 		  offset }
 ]
@@ -68,7 +70,7 @@ DRBaseOffsetMemoryAddress >> replaceDependency: anOperand by: anotherOperand [
 
 	base = anOperand ifTrue: [ ^ base := anotherOperand ].
 	offset = anOperand ifTrue: [ ^ offset := anotherOperand ].
-	
+
 	super replaceDependency: anOperand by: anotherOperand
 ]
 
@@ -80,7 +82,8 @@ DRBaseOffsetMemoryAddress >> rtlArgumentExpressions: generator [
 	self assert: base isInstruction.
 
 	offsetNode := RBParser parseExpression: offset expression.
-	baseNode := RBVariableNode named: (generator allocateVariable: base result).
+	baseNode := RBVariableNode named:
+		            (generator allocateVariable: base result).
 
 	"In cogit offset comes before base"
 	^ {
@@ -89,7 +92,7 @@ DRBaseOffsetMemoryAddress >> rtlArgumentExpressions: generator [
 ]
 
 { #category : 'SCCP' }
-DRBaseOffsetMemoryAddress >> sccpLatticeValueFor: aDRSCCP [ 
+DRBaseOffsetMemoryAddress >> sccpLatticeValueFor: aDRSCCP [
 
 	^ aDRSCCP bottom "?"
 ]

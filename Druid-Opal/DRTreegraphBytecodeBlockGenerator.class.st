@@ -37,6 +37,14 @@ DRTreegraphBytecodeBlockGenerator >> generateTargetASTFromIR: aDRControlFlowGrap
 
 ]
 
+{ #category : 'API' }
+DRTreegraphBytecodeBlockGenerator >> incomingCopiedVarNamesFor: scope [
+
+	^ scope = blockScope
+		  ifTrue: [ scope allIncomingCopiedVarNames ]
+		  ifFalse: [ #(  ) ]
+]
+
 { #category : 'visiting' }
 DRTreegraphBytecodeBlockGenerator >> visitBlockReturn: aDBlockRReturn [
 
