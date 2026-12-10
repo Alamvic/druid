@@ -22,6 +22,12 @@ DRBCTemporaryVariableInstruction >> address: aDRValue [
 	self replaceOperandAtIndex: 1 by: aDRValue
 ]
 
+{ #category : 'accessing' }
+DRBCTemporaryVariableInstruction >> isInTempVector [
+
+	^ self scope isVectorVariable: self variableName
+]
+
 { #category : 'testing' }
 DRBCTemporaryVariableInstruction >> isMandatory [
 
@@ -63,4 +69,10 @@ DRBCTemporaryVariableInstruction >> scope: anObject [
 DRBCTemporaryVariableInstruction >> variableName [
 
 	^ variableName
+]
+
+{ #category : 'accessing' }
+DRBCTemporaryVariableInstruction >> variableName: name [
+
+	variableName:= name
 ]

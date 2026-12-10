@@ -4,14 +4,14 @@ Class {
 	#instVars : [
 		'type'
 	],
-	#category : 'Druid-Cogit-IR',
-	#package : 'Druid-Cogit',
+	#category : 'Druid-IR',
+	#package : 'Druid',
 	#tag : 'IR'
 }
 
 { #category : 'meta-data' }
 DRAbstractMemoryAddress >> addUser: anInstruction [
-	
+
 	self dependencies do: [ :e | e addUser: anInstruction ]
 ]
 
@@ -30,13 +30,13 @@ DRAbstractMemoryAddress >> initialize [
 
 { #category : 'testing' }
 DRAbstractMemoryAddress >> isAbsolute [
-	
+
 	^ false
 ]
 
 { #category : 'testing' }
 DRAbstractMemoryAddress >> isMemoryAddress [
-	
+
 	^ true
 ]
 
@@ -54,28 +54,28 @@ DRAbstractMemoryAddress >> printResult [
 
 { #category : 'meta-data' }
 DRAbstractMemoryAddress >> removeUser: anInstruction [
-	
+
 	self dependencies do: [ :e | e removeUser: anInstruction ]
 ]
 
 { #category : 'users-definitions' }
 DRAbstractMemoryAddress >> replaceDependency: anOperand by: anotherOperand [
 
-	self dependencies do: [ :e | 
+	self dependencies do: [ :e |
 		e replaceDependency: anOperand by: anotherOperand ]
 ]
 
 { #category : 'dependencies' }
 DRAbstractMemoryAddress >> replaceDependency: anOperand by: anotherOperand in: anInstruction [
-	
+
 	anOperand removeUser: anInstruction.
 	anotherOperand addUser: anInstruction.
-	self replaceDependency: anOperand by: anotherOperand.
+	self replaceDependency: anOperand by: anotherOperand
 ]
 
 { #category : 'cogit' }
 DRAbstractMemoryAddress >> rtlArgumentExpressions: generator [
-	
+
 	self subclassResponsibility
 ]
 
@@ -112,5 +112,6 @@ DRAbstractMemoryAddress >> type: aDRType [
 
 { #category : 'accessing' }
 DRAbstractMemoryAddress >> typeWithAlreadySeen: aCollection [
+
 	^ type
 ]

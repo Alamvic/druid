@@ -4,36 +4,36 @@ Class {
 	#instVars : [
 		'expression'
 	],
-	#category : 'Druid-Cogit-IR',
-	#package : 'Druid-Cogit',
+	#category : 'Druid-IR',
+	#package : 'Druid',
 	#tag : 'IR'
 }
 
 { #category : 'instance creation' }
 DRAbsoluteMemoryAddress class >> register: aRegister [
-	
+
 	^ self new
-		register: aRegister;
-		yourself
+		  register: aRegister;
+		  yourself
 ]
 
 { #category : 'visiting' }
-DRAbsoluteMemoryAddress >> acceptVisitor: aVisitor [ 
-	
+DRAbsoluteMemoryAddress >> acceptVisitor: aVisitor [
+
 	^ aVisitor visitAbsoluteMemoryAddress: self
 ]
 
 { #category : 'meta-data' }
 DRAbsoluteMemoryAddress >> asDependencyList [
-
 	"Return myself as a list of dependencies, independently of MY dependencies.
-	I reprensent a dependency to my expression"	
+	I reprensent a dependency to my expression"
+
 	^ { expression }
 ]
 
 { #category : 'accessing' }
 DRAbsoluteMemoryAddress >> expression [
-	
+
 	^ expression
 ]
 
@@ -45,13 +45,13 @@ DRAbsoluteMemoryAddress >> expression: anObject [
 
 { #category : 'testing' }
 DRAbsoluteMemoryAddress >> isAbsolute [
-	
+
 	^ true
 ]
 
 { #category : 'testing' }
 DRAbsoluteMemoryAddress >> isStaged [
-	
+
 	^ expression isStaged
 ]
 
@@ -70,9 +70,8 @@ DRAbsoluteMemoryAddress >> operands [
 { #category : 'users-definitions' }
 DRAbsoluteMemoryAddress >> replaceDependency: anOperand by: anotherOperand [
 
-	expression = anOperand
-		ifTrue: [ ^ self expression: anotherOperand ].
-	
+	expression = anOperand ifTrue: [ ^ self expression: anotherOperand ].
+
 	self error: 'Invalid dependency'
 ]
 
@@ -90,7 +89,7 @@ DRAbsoluteMemoryAddress >> rtlOperandQualifierForInstruction: instruction [
 
 { #category : 'SCCP' }
 DRAbsoluteMemoryAddress >> sccpLatticeValueFor: sccp [
-	
+
 	^ sccp latticeValue: expression
 ]
 

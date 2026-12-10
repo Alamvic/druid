@@ -42,6 +42,7 @@ DROpalCompiler class >> generateMethodFromCFG: aDRControlFlowGraph withSelector:
 				DRBreakCriticalEdges new applyTo: aDRControlFlowGraph.
 				DRPhiInstructionStackScheluder new applyTo: aDRControlFlowGraph.
 				DRNonLocalVarsInPredecessorsScheluder new applyTo: aDRControlFlowGraph ].
+	aDRControlFlowGraph applyOptimisation: DRCollapseTempVectors new.
 	aDRControlFlowGraph applyOptimisation: DRDeadCodeElimination new.
 
 	bytecodeGenerator numArgs: numArgs.

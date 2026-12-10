@@ -210,6 +210,16 @@ DROpalExamples >> messageSendWithImplicitReturn [
 ]
 
 { #category : 'as yet unclassified' }
+DROpalExamples >> methodBlockConditionTempWritingAfter [
+
+	| t cond|
+	t := 1.
+	t=1 ifTrue: [ [t +1] ] ifFalse: [ "" ].
+	t := 17.
+	^ t
+]
+
+{ #category : 'as yet unclassified' }
 DROpalExamples >> methodBlockConstant [
 	"a constant block closure"
 	
@@ -367,6 +377,47 @@ DROpalExamples >> methodBlockNonLocalReturn [
 	temp:= self basicMethodWithBlock: [ ^ 2 ].
 	^ 5
 	
+]
+
+{ #category : 'as yet unclassified' }
+DROpalExamples >> methodBlockTempConditionalWritingAfter [
+
+	| t cond|
+	t := 1.
+	t=1 ifTrue: [ [t +1 ] ] ifFalse: [ "" ].
+	
+	t=1 ifTrue: [ t := 17 ].
+	
+	^ t
+]
+
+{ #category : 'as yet unclassified' }
+DROpalExamples >> methodBlockTempCopied [
+
+	| t b |
+	t := 1.
+	b := [ t + 1 ].
+	^ b
+]
+
+{ #category : 'as yet unclassified' }
+DROpalExamples >> methodBlockTempWritingAfter [
+
+	| t b|
+	t := 1.
+	b := [ t + 1 ].
+	t := 17.
+	^ b
+]
+
+{ #category : 'as yet unclassified' }
+DROpalExamples >> methodBlockTempWritingInside [
+
+	| t b |
+	t := 1.
+	b := [ t:= 17. 
+		t +1 ].
+	^ b.
 ]
 
 { #category : 'as yet unclassified' }

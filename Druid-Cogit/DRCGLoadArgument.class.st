@@ -51,6 +51,12 @@ DRCGLoadArgument >> isMandatoryInstruction [
 	^ true
 ]
 
+{ #category : 'accessing' }
+DRLoadArgument >> name [
+
+	^ self argName
+]
+
 { #category : 'printing' }
 DRCGLoadArgument >> opcode [
 	
