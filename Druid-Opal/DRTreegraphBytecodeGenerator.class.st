@@ -17,13 +17,15 @@ Class {
 
 { #category : 'state stack' }
 DRTreegraphBytecodeGenerator >> abstractPop: aDRInstruction [
-	
 	"The top should be the given DRInstruction. Otherwise fail"
-	self assert: generationStack top == aDRInstruction description: 'The stack value is not what was expected'.
+
+	self
+		assert: generationStack top == aDRInstruction
+		description: 'The stack value is not what was expected'.
 	^ generationStack pop
 ]
 
-{ #category : 'ir-to-target' }
+{ #category : 'state stack' }
 DRTreegraphBytecodeGenerator >> abstractPush: aValue [
 
 	generationStack push: aValue
@@ -343,7 +345,6 @@ DRTreegraphBytecodeGenerator >> visitArrayNode: aDRArrayNode [
 
 { #category : 'ir-to-target' }
 DRTreegraphBytecodeGenerator >> visitBasicBlock: aDRBasicBlock [
-
 	"This is the tree graph algo.
 	We only start from the roots of the graph, i.e., mandatory instructions with side effects.
 	Then we visit depth first post order.
@@ -355,14 +356,15 @@ DRTreegraphBytecodeGenerator >> visitBasicBlock: aDRBasicBlock [
 	 - gen the instruction
 	 - pop it if no more users
 	"
-	aDRBasicBlock hasPredecessors ifTrue: [ self jumpPredecessors: aDRBasicBlock ].
+
+	aDRBasicBlock hasPredecessors ifTrue: [
+		self jumpPredecessors: aDRBasicBlock ].
 
 	generationStack := self newStackFor: aDRBasicBlock.
 	generationStacks at: aDRBasicBlock put: generationStack.
 
 	aDRBasicBlock instructionsDo: [ :i |
-		i isMandatoryInstruction ifTrue: [ 
-			self visitInstruction: i ] ].
+		i isMandatoryInstruction ifTrue: [ self visitInstruction: i ] ].
 
 	"Remove it so we avoid stack confusion :)"
 	generationStack := nil
@@ -504,24 +506,34 @@ DRTreegraphBytecodeGenerator >> visitInitializeScope: aDRInitializeScope [
 { #category : 'ir-to-target' }
 DRTreegraphBytecodeGenerator >> visitInstruction: aDRInstruction [
 
-	| sizeBefore operands userSize users |
-	"Make constant values pushed every time instead of fetched from the stack"
-	(aDRInstruction isInstruction and: [ alreadyGenerated includes: aDRInstruction ]) ifTrue: [ ^ self ].
-	alreadyGenerated add: aDRInstruction.
+	| repush sizeBefore operands userSize users |
+	"Make constant values pushed every time instead of fetched from the stack.
+	LoadReceiver and copies of non-instruction values are also pushed every
+	time: they have no side effects, and their users may live in blocks or
+	CFGs whose stacks do not share the dup copies pushed for the other users."
+	repush := aDRInstruction isLoadReceiver or: [
+			          aDRInstruction isCopy and: [
+					          aDRInstruction operand1 isInstruction not and: [
+						          aDRInstruction isMandatoryInstruction not ] ] ].
+	(aDRInstruction isInstruction and: [
+		 repush not and: [ alreadyGenerated includes: aDRInstruction ] ])
+		ifTrue: [ ^ self ].
+	repush ifFalse: [ alreadyGenerated add: aDRInstruction ].
 
 	"Visit dependencies"
 	operands := self ensureOperandsOnStack: aDRInstruction.
 	"Closures have a dependency to the value, but they do not need to be pushed,
-		so they are actually not popped either"
+	so they are actually not popped either"
 	users := aDRInstruction class = DRInitializeScope
-		ifTrue: [ #() ]
-		ifFalse: [ aDRInstruction users reject: [ :u | u isDRBlockClosure ]].
+		         ifTrue: [ #(  ) ]
+		         ifFalse: [
+		         aDRInstruction users reject: [ :u | u isDRBlockClosure ] ].
 
 	sizeBefore := generationStack size.
 
 	"Do the instruction's GEN"
 	aDRInstruction acceptVisitor: self.
-	
+
 	"Maintain abstract stack.
 	First check nobody broke it.
 	Then pop the operands -- we can do it unconditionally because they have been dupped by the pusher.
@@ -532,20 +544,23 @@ DRTreegraphBytecodeGenerator >> visitInstruction: aDRInstruction [
 	operands reversed do: [ :e | self abstractPop: e ].
 
 	"Pop this instruction value if this is an instruction, not a value"
-	((aDRInstruction class = DRInitializeScope) not and: [ aDRInstruction isInstruction ]) ifTrue: [
-			"Return, jump, initscope, do not push a result, no need to pop."
+	((aDRInstruction class = DRInitializeScope) not and: [
+		 aDRInstruction isInstruction ]) ifTrue: [ "Return, jump, initscope, do not push a result, no need to pop."
 			(users isEmpty and: [
 					 aDRInstruction isReturn not and: [
-						 aDRInstruction isJump not and: [ 
-							({ DRInitializeScope . DRInitializePragma } includes: aDRInstruction class) not and: [ 
-								aDRInstruction isPush not ] ] ] ])
-				ifTrue: [ opalBytecodeBuilder popTop ].
-			users size > 1 ifTrue: [ users size - 1 timesRepeat: [ opalBytecodeBuilder pushDup ] ] ].
+							 aDRInstruction isJump not and: [
+									 ({
+										  DRInitializeScope.
+										  DRInitializePragma } includes: aDRInstruction class) not
+										 and: [ aDRInstruction isPush not ] ] ] ]) ifTrue: [
+				opalBytecodeBuilder popTop ].
+			(repush not and: [ users size > 1 ]) ifTrue: [
+				users size - 1 timesRepeat: [ opalBytecodeBuilder pushDup ] ] ].
 
 	"Push this instruction"
-	userSize := aDRInstruction isInstruction
-		ifTrue: [ users size ]
-		ifFalse: [ 1 ].
+	userSize := (aDRInstruction isInstruction and: [ repush not ])
+		            ifTrue: [ users size ]
+		            ifFalse: [ 1 ].
 	userSize timesRepeat: [ self abstractPush: aDRInstruction ]
 ]
 

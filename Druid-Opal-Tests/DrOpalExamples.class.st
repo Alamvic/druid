@@ -14,6 +14,16 @@ Class {
 }
 
 { #category : 'as yet unclassified' }
+DROpalExamples >> assertLike: aBoolean [
+
+	| block |
+	block := [ self class ].
+	aBoolean ifTrue: [ ^ self ].
+	block value.
+	self class
+]
+
+{ #category : 'as yet unclassified' }
 DROpalExamples >> basicInlineMethod [
 
 	^ self doubleOf: 42
@@ -476,6 +486,12 @@ DROpalExamples >> methodReadingClassVariable [
 DROpalExamples >> methodWithArg: aCollection [
 	<var: #aCollection type: #OrderedCollection>
 	^ aCollection select: [ :element | element even ]
+]
+
+{ #category : 'as yet unclassified' }
+DROpalExamples >> methodWithAssertLikeAndBlock: value [
+
+	self assertLike: value = 42
 ]
 
 { #category : 'as yet unclassified' }

@@ -842,6 +842,25 @@ DRBytecodeGeneratorTest >> testMethodWithPragmaPrimitive [
 ]
 
 { #category : 'vrac' }
+DRBytecodeGeneratorTest >> testMethodWithPredecessorsStacksMismatch [
+
+	| newMethod |
+	compilerCompiler irGenerator typeSystem:
+		DRCustomisationTypeSystem new.
+	newMethod := self
+		             compileSelector: #methodWithAssertLikeAndBlock:
+		             fromClass: DROpalExamples.
+	self
+		assert: newMethod
+		equalsResult: DROpalExamples >> #methodWithAssertLikeAndBlock:
+		arguments: { 42 }.
+	self
+		assert: newMethod
+		equalsResult: DROpalExamples >> #methodWithAssertLikeAndBlock:
+		arguments: { 0 }
+]
+
+{ #category : 'vrac' }
 DRBytecodeGeneratorTest >> testMethodWithTypeCheck [
 
 	| method result |
