@@ -490,6 +490,14 @@ DRBytecodeGeneratorTest >> testMethodInlineBlockTwoOuterScopes [
 ]
 
 { #category : 'vrac' }
+DRBytecodeGeneratorTest >> testMethodInlineBlockWithValueCalledTwice [
+
+	self
+		assertCompilationFor: #methodBlockWithValueCalledTwice
+		fromClass: DROpalExamples
+]
+
+{ #category : 'vrac' }
 DRBytecodeGeneratorTest >> testMethodInlineCollisionVariable [
 
 	self assertCompilationFor: #collisionInlineMethod fromClass: DROpalExamples

@@ -33,6 +33,19 @@ DRInstructionsTest >> testCreateBlockClosureUsesTemporaries [
 ]
 
 { #category : 'tests' }
+DRInstructionsTest >> testLoadArgumentVariableNameRename [
+
+	| instruction |
+	instruction := instructionFactory loadMethodArgument: 1.
+	self assert: instruction argName equals: #arg1.
+	self assert: instruction argNum equals: 1.
+	
+	instruction argName: #text.
+	self assert: instruction argName equals: #text.
+	self assert: instruction argNum equals: 1
+]
+
+{ #category : 'tests' }
 DRInstructionsTest >> testReplaceInstructionUpdateOperandAndUsers [
 
 	| cfg instruction user newInstruction |

@@ -21,7 +21,10 @@ DRInstructionFactory >> loadBytecodeReceiver [
 { #category : '*Druid-Opal' }
 DRInstructionFactory >> loadMethodArgument: index [
 
+	| name |
+	name := 'arg' , index asString.
+
 	^ DRBCLoadArgument
-		  operands: { index }
+		  operands: { index . name }
 		  result: self allocateTemporaryRegister
 ]

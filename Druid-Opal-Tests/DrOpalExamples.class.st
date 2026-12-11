@@ -430,6 +430,12 @@ DROpalExamples >> methodBlockTwoOuterScopes [
 ]
 
 { #category : 'as yet unclassified' }
+DROpalExamples >> methodBlockWithValueCalledTwice [
+
+	^ (self blockWithValue: 5) value + (self blockWithValue: 6) value
+]
+
+{ #category : 'as yet unclassified' }
 DROpalExamples >> methodCollectionSize: aCollection [
 	<var: #aCollection type: #OrderedCollection>
 	<var: #aCollection type: #Bag>
