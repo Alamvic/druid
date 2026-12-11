@@ -164,11 +164,8 @@ DRTreegraphBytecodeGenerator >> labelBlock: aDRBasicBlock [
 DRTreegraphBytecodeGenerator >> mergeStacks: predecessorStacks [
 
 	| newStack stackSize |
-	self assert: predecessorStacks notEmpty.
+	self validateMergeStacks: predecessorStacks.
 	stackSize := predecessorStacks first size.
-	self assert: (predecessorStacks allSatisfy: [ :stack |
-			stack size = stackSize ]).
-
 	newStack := Stack new.
 	stackSize > 0 ifTrue: [
 		stackSize to: 1 do: [ :i |
@@ -295,6 +292,18 @@ DRTreegraphBytecodeGenerator >> targetAST [
 	method := ir compiledMethod.
 	method selector: methodName.
 	^ method
+]
+
+{ #category : 'as yet unclassified' }
+DRTreegraphBytecodeGenerator >> validateMergeStacks: predecessorStacks [
+
+	predecessorStacks ifEmpty: [ self error: 'No predecessors found' ].
+
+	(predecessorStacks allSatisfy: [ :stack |
+		 stack size = predecessorStacks first size ]) ifFalse: [
+			| sizes |
+			sizes := predecessorStacks collect: #size as: Array.
+			self error: 'Predecessors stacks mismatch sizes: ' , sizes asString ]
 ]
 
 { #category : 'ir-to-target' }
