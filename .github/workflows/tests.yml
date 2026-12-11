@@ -83,11 +83,18 @@ jobs:
         if: ${{ contains(matrix.os, 'macos') }}
         run: |
           echo "Z3_LIBRARY_PATH=$LIBRARY_PATH/libz3.dylib" >> $GITHUB_ENV
-      - name: Download LLVM (ubuntu)
+      - name: Install LLVM (Ubuntu)
         if: ${{ contains(matrix.os, 'ubuntu') }}
         run: |
-          curl -L "https://www.dropbox.com/scl/fi/u8knwszxi97wezp1nivwj/libllvm-full.zip?rlkey=s3snz2ghs8xcpwgqe3pitjnca&st=awk2ex1w&dl=1" -O
-          unzip libllvm-full.zip
+          # Use Ubuntu 26.04's system LLVM (libllvm21, the resolute default)
+          # instead of the prebuilt libLLVM.so zip: the zip's build is linked
+          # against libxml2.so.2, which 26.04 replaced with libxml2.so.16, so
+          # dlopen fails there. The Pharo LLVMDisassembler bindings only use
+          # stable C-API surface (LLVMInitialize*Target, LLVMCreateDisasmCPUFeatures,
+          # LLVMDisasmInstruction) that libllvm21 still provides.
+          sudo apt-get update
+          sudo apt-get install -y libllvm21
+          cp "$(ls /usr/lib/x86_64-linux-gnu/libLLVM.so.21.* | sort -V | tail -n 1)" libLLVM.so
       - name: Download LLVM (macos)
         if: ${{ contains(matrix.os, 'macos') }}
         run: |
@@ -98,24 +105,6 @@ jobs:
           mkdir -p ${SMALLTALK_CI_BUILD}
           cp unicorn_result/lib/libunicorn.* ${SMALLTALK_CI_BUILD}
           cp libLLVM* ${SMALLTALK_CI_BUILD}
-      - name: Provide libxml2.so.2 compat symlink (Ubuntu)
-        if: ${{ contains(matrix.os, 'ubuntu') }}
-        run: |
-          # Ubuntu 26.04 (the ubuntu-latest image since Nov 2026) renamed
-          # libxml2.so.2 to libxml2.so.16 (libxml2 2.15). The bundled libLLVM.so
-          # is linked against libxml2.so.2, so dlopen fails on 26.04 and the FFI
-          # layer misleadingly reports LLVMInitialize*Target as not found,
-          # erroring every Unicorn simulator test. The libxml2 C ABI is
-          # backward compatible, so a compat symlink is enough.
-          LIBXML2_16=$(ldconfig -p | awk '/libxml2\.so\.16 /{print $NF; exit}')
-          if [ -e /usr/lib/x86_64-linux-gnu/libxml2.so.2 ] || [ -z "$LIBXML2_16" ]; then
-            echo "libxml2 compat symlink not needed (so.2 present or so.16 missing)"
-          else
-            mkdir -p "$GITHUB_WORKSPACE/.compat-libs"
-            ln -sf "$LIBXML2_16" "$GITHUB_WORKSPACE/.compat-libs/libxml2.so.2"
-            echo "LD_LIBRARY_PATH=$GITHUB_WORKSPACE/.compat-libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
-            echo "Added libxml2.so.2 -> $LIBXML2_16 compat symlink for libLLVM"
-          fi
       - name: Load Image and Run Tests
         run: export PHARO_CI_TESTING_ENVIRONMENT=1 ; smalltalkci -s ${{ matrix.smalltalk }} ${{ matrix.ston }}
         shell: bash
