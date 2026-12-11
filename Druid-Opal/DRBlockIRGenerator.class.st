@@ -68,9 +68,7 @@ DRBlockIRGenerator >> visitArgumentVariableNode: aRBVariableNode [
 	loadArg := self
 		           addInstructionFrom: aRBVariableNode
 		           instructionKind: DRBCLoadArgument
-		           operands: { aRBVariableNode variable index }.
-
-	loadArg argName: varName. "Is it required?"
+		           operands: { aRBVariableNode variable index . varName }.
 	loadArg scope: scope.
 
 	^ loadArg

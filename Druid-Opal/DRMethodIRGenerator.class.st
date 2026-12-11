@@ -478,9 +478,7 @@ DRMethodIRGenerator >> visitArgumentVariableNode: aRBVariableNode [
 	loadArg := self
 		           addInstructionFrom: aRBVariableNode
 		           instructionKind: DRBCLoadArgument
-		           operands: { aRBVariableNode variable index }.
-
-	loadArg argName: aRBVariableNode name.
+		           operands: { aRBVariableNode variable index . aRBVariableNode name }.
 	loadArg scope: (self lookupScopeDefiningVariable: aRBVariableNode).
 	^ loadArg
 ]

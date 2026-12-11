@@ -83,11 +83,18 @@ jobs:
         if: ${{ contains(matrix.os, 'macos') }}
         run: |
           echo "Z3_LIBRARY_PATH=$LIBRARY_PATH/libz3.dylib" >> $GITHUB_ENV
-      - name: Download LLVM (ubuntu)
+      - name: Install LLVM (Ubuntu)
         if: ${{ contains(matrix.os, 'ubuntu') }}
         run: |
-          curl -L "https://www.dropbox.com/scl/fi/u8knwszxi97wezp1nivwj/libllvm-full.zip?rlkey=s3snz2ghs8xcpwgqe3pitjnca&st=awk2ex1w&dl=1" -O
-          unzip libllvm-full.zip
+          # Use Ubuntu 26.04's system LLVM (libllvm21, the resolute default)
+          # instead of the prebuilt libLLVM.so zip: the zip's build is linked
+          # against libxml2.so.2, which 26.04 replaced with libxml2.so.16, so
+          # dlopen fails there. The Pharo LLVMDisassembler bindings only use
+          # stable C-API surface (LLVMInitialize*Target, LLVMCreateDisasmCPUFeatures,
+          # LLVMDisasmInstruction) that libllvm21 still provides.
+          sudo apt-get update
+          sudo apt-get install -y libllvm21
+          cp "$(ls /usr/lib/x86_64-linux-gnu/libLLVM.so.21.* | sort -V | tail -n 1)" libLLVM.so
       - name: Download LLVM (macos)
         if: ${{ contains(matrix.os, 'macos') }}
         run: |

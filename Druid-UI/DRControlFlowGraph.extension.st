@@ -47,8 +47,8 @@ DRControlFlowGraph >> createBlockView: aBlock [
 		                   radius: (label extent x max: label extent y) - 2;
 		                   yourself.
 	borderColor := (markedBlocks includes: aBlock)
-		ifTrue: [ Color red ]
-		ifFalse: [ Color black ].
+		               ifTrue: [ Color red ]
+		               ifFalse: [ Color black ].
 	box := RSBox new
 		       noPaint;
 		       border: (RSBorder new
@@ -74,15 +74,15 @@ DRControlFlowGraph >> createBlockView: aBlock [
 		             model: aBlock;
 		             adjustToChildren;
 		             @ (RSPopup text: [ :model |
-					              String streamContents: [ :s |
-							              (model instructions collect: #prettyPrint)
-								              asStringOn: s
-								              delimiter: String cr ] ]);
+						              String streamContents: [ :s |
+									              (model instructions collect: #prettyPrint)
+										              do: [ :elem | s nextPutAll: elem asString ]
+										              separatedBy: [ s nextPutAll: String cr ] ] ]);
 		             @ (RSMenuActivable new menuDo: [ :menu :element |
-					              menu
-						              add: 'Tail-duplicate'
-						              target: element model
-						              selector: #tailDuplicate ]);
+						              menu
+							              add: 'Tail-duplicate'
+							              target: element model
+							              selector: #tailDuplicate ]);
 		             yourself.
 
 	RSLocation new

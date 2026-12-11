@@ -14,6 +14,16 @@ Class {
 }
 
 { #category : 'as yet unclassified' }
+DROpalExamples >> assertLike: aBoolean [
+
+	| block |
+	block := [ self class ].
+	aBoolean ifTrue: [ ^ self ].
+	block value.
+	self class
+]
+
+{ #category : 'as yet unclassified' }
 DROpalExamples >> basicInlineMethod [
 
 	^ self doubleOf: 42
@@ -99,6 +109,23 @@ DROpalExamples >> blockWithValue: arg [
 ]
 
 { #category : 'as yet unclassified' }
+DROpalExamples >> collisionInlineMethod [
+
+	| temp |
+	temp := 1.
+	^ self collisionInlinedMethod: [ temp ]
+]
+
+{ #category : 'as yet unclassified' }
+DROpalExamples >> collisionInlinedMethod: aBlock [
+
+	|temp|
+	temp := 2.
+	temp.
+	^ aBlock value
+]
+
+{ #category : 'as yet unclassified' }
 DROpalExamples >> complexInlineMethod [
 
 	| x |
@@ -169,6 +196,15 @@ DROpalExamples >> fillMask [
 DROpalExamples >> fillMask: anObject [
 
 	fillMask := anObject
+]
+
+{ #category : 'as yet unclassified' }
+DROpalExamples >> inlineMethodWithSuper [
+
+	| random |
+	random := Random seed: 42.
+	random := Random seed: 42.
+	^ random seed
 ]
 
 { #category : 'as yet unclassified' }
@@ -404,6 +440,12 @@ DROpalExamples >> methodBlockTwoOuterScopes [
 ]
 
 { #category : 'as yet unclassified' }
+DROpalExamples >> methodBlockWithValueCalledTwice [
+
+	^ (self blockWithValue: 5) value + (self blockWithValue: 6) value
+]
+
+{ #category : 'as yet unclassified' }
 DROpalExamples >> methodCollectionSize: aCollection [
 	<var: #aCollection type: #OrderedCollection>
 	<var: #aCollection type: #Bag>
@@ -444,6 +486,12 @@ DROpalExamples >> methodReadingClassVariable [
 DROpalExamples >> methodWithArg: aCollection [
 	<var: #aCollection type: #OrderedCollection>
 	^ aCollection select: [ :element | element even ]
+]
+
+{ #category : 'as yet unclassified' }
+DROpalExamples >> methodWithAssertLikeAndBlock: value [
+
+	self assertLike: value = 42
 ]
 
 { #category : 'as yet unclassified' }
