@@ -224,10 +224,15 @@ DRTreegraphBytecodeGenerator >> reorderOperands: operands [
 		ifTrue: [ ^ self ].
 
 	operandStackMap := Dictionary new.
+
+	"An operand may occur several times on the stack (when user references it more than once).
+	The reordering must cover the last index"
 	operands do: [ :op |
 			operandStackMap
 				at: op
-				put: (generationStack indexOf: op asLink ifAbsent: [ self error ]) ].
+				put: (generationStack lastIndexOf: op ifAbsent: [ self error ]) ].
+
+
 	stackDepthToReorder := operandStackMap values max.
 	1 to: stackDepthToReorder do: [ :i |
 	operandStackMap at: (generationStack at: i) put: i ].
@@ -506,7 +511,7 @@ DRTreegraphBytecodeGenerator >> visitInitializeScope: aDRInitializeScope [
 { #category : 'ir-to-target' }
 DRTreegraphBytecodeGenerator >> visitInstruction: aDRInstruction [
 
-	| repush sizeBefore operands userSize users |
+	| repush sizeBefore operands userSize userReferences users |
 	"Make constant values pushed every time instead of fetched from the stack.
 	LoadReceiver and copies of non-instruction values are also pushed every
 	time: they have no side effects, and their users may live in blocks or
@@ -528,6 +533,9 @@ DRTreegraphBytecodeGenerator >> visitInstruction: aDRInstruction [
 		         ifTrue: [ #(  ) ]
 		         ifFalse: [
 		         aDRInstruction users reject: [ :u | u isDRBlockClosure ] ].
+	"A user may reference this instruction several times in its operands. 
+	Each reference	needs its own copy on the stack"
+	userReferences := users sum: [ :u | u operands occurrencesOf: aDRInstruction ].
 
 	sizeBefore := generationStack size.
 
@@ -554,12 +562,12 @@ DRTreegraphBytecodeGenerator >> visitInstruction: aDRInstruction [
 										  DRInitializePragma } includes: aDRInstruction class) not
 										 and: [ aDRInstruction isPush not ] ] ] ]) ifTrue: [
 				opalBytecodeBuilder popTop ].
-			(repush not and: [ users size > 1 ]) ifTrue: [
-				users size - 1 timesRepeat: [ opalBytecodeBuilder pushDup ] ] ].
+			(repush not and: [ userReferences > 1 ]) ifTrue: [
+				userReferences - 1 timesRepeat: [ opalBytecodeBuilder pushDup ] ] ].
 
 	"Push this instruction"
 	userSize := (aDRInstruction isInstruction and: [ repush not ])
-		            ifTrue: [ users size ]
+		            ifTrue: [ userReferences ]
 		            ifFalse: [ 1 ].
 	userSize timesRepeat: [ self abstractPush: aDRInstruction ]
 ]

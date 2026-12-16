@@ -861,6 +861,20 @@ DRBytecodeGeneratorTest >> testMethodWithPredecessorsStacksMismatch [
 ]
 
 { #category : 'vrac' }
+DRBytecodeGeneratorTest >> testMethodWithSameBlockTwice [
+
+	| newMethod |
+	compilerCompiler irGenerator typeSystem:
+		DRCustomisationTypeSystem new.
+	newMethod := self
+		             compileSelector: #methodWithSameBlockTwice
+		             fromClass: DROpalExamples.
+	self
+		assert: newMethod
+		equalsResult: DROpalExamples >> #methodWithSameBlockTwice
+]
+
+{ #category : 'vrac' }
 DRBytecodeGeneratorTest >> testMethodWithTypeCheck [
 
 	| method result |

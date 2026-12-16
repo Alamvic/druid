@@ -531,6 +531,12 @@ DROpalExamples >> methodWithNoTypeAnnotation: aCollection [
 ]
 
 { #category : 'as yet unclassified' }
+DROpalExamples >> methodWithSameBlockTwice [
+
+	^ ' foo ' trimBoth
+]
+
+{ #category : 'as yet unclassified' }
 DROpalExamples >> methodWithThreeNonLocalReturn [
 
 	true
