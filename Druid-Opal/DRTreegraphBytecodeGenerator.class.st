@@ -227,61 +227,28 @@ DRTreegraphBytecodeGenerator >> pushValues: values usingIndexMap: operandStackMa
 
 { #category : 'ir-to-target' }
 DRTreegraphBytecodeGenerator >> reorderOperands: operands [
-	"Maybe there is nothing to do"
 
-	| operandStackMap stackDepthToReorder tempNames reorderedInstructions otherInstructions |
+	| operandStackMap otherInstructions stackDepthToReorder |
 	self assert: generationStack size >= operands size.
+
+	"Maybe there is nothing to do"
 	(generationStack first: operands size) reversed = operands asArray
 		ifTrue: [ ^ self ].
 
-	operandStackMap := Dictionary new.
-
-	"An operand may occur several times on the stack (when user references it more than once).
-	The reordering must cover the last index"
-	operands do: [ :op |
-			operandStackMap
-				at: op
-				put: (generationStack lastIndexOf: op ifAbsent: [ self error ]) ].
-
-
+	"1. Index every value that may have to move, covering the deepest occurrence of each operand."
+	operandStackMap := self stackIndexMapForOperands: operands.
 	stackDepthToReorder := operandStackMap values max.
-	1 to: stackDepthToReorder do: [ :i |
-	operandStackMap at: (generationStack at: i) put: i ].
-	tempNames := (1 to: stackDepthToReorder) collect: [ :idx |
-		             ('swap' , idx asString) asSymbol ].
-	
-	(stackDepthToReorder > 10) ifTrue: [ 
-		'Long stack depth (' trace.
-		stackDepthToReorder trace.
-		') ' trace.
-		methodName traceCr ].
-	
-	"Store all values into temps"
-	opalBytecodeBuilder addTemps: tempNames.
-	tempNames do: [ :n |
-			opalBytecodeBuilder storeTemp: n.
-			opalBytecodeBuilder popTop ].
-	reorderedInstructions := (generationStack first: stackDepthToReorder)
-		                         reversed.
-	stackDepthToReorder timesRepeat: [
-		self abstractPop: generationStack top ].
 
-	"Take care of dups!"
-	otherInstructions := reorderedInstructions asOrderedCollection.
+	"2. Spill the top values into swap temps and pop them abstractly; they are pushed back in order below."
+	otherInstructions := (self storeTopStackValuesIntoSwapTemps:
+		                      stackDepthToReorder) asOrderedCollection.
+
+	"3. Values that are not operands go back first, keeping their relative order (removing one occurrence per operand reference, so duplicated operands are taken care of)."
 	operands do: [ :op | otherInstructions remove: op ].
+	self pushValues: otherInstructions usingIndexMap: operandStackMap.
 
-	"Push all but the ones we care about"
-	otherInstructions do: [ :i |
-			| index |
-			index := operandStackMap at: i.
-			opalBytecodeBuilder pushTemp: ('swap' , index asString) asSymbol.
-			self abstractPush: i ].
-	"Finally push the ones we care about!"
-	operands do: [ :i |
-			| index |
-			index := operandStackMap at: i.
-			opalBytecodeBuilder pushTemp: ('swap' , index asString) asSymbol.
-			self abstractPush: i ].
+	"4. Then the operands themselves, in the order the instruction expects them."
+	self pushValues: operands usingIndexMap: operandStackMap.
 
 	"Let's see if swapping fixed the order"
 	self assert:
