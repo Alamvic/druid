@@ -215,6 +215,17 @@ DRTreegraphBytecodeGenerator >> numArgs: anInteger [
 ]
 
 { #category : 'ir-to-target' }
+DRTreegraphBytecodeGenerator >> pushValues: values usingIndexMap: operandStackMap [
+	"Push each value back from its swap temp, in the given order, mirroring the abstract stack."
+
+	values do: [ :value |
+			| index |
+			index := operandStackMap at: value.
+			opalBytecodeBuilder pushTemp: ('swap' , index asString) asSymbol.
+			self abstractPush: value ]
+]
+
+{ #category : 'ir-to-target' }
 DRTreegraphBytecodeGenerator >> reorderOperands: operands [
 	"Maybe there is nothing to do"
 
@@ -287,6 +298,46 @@ DRTreegraphBytecodeGenerator >> sendMessage: selector fromInstruction: aDRInstru
 	(sendAST ifNotNil: [ sendAST superOf ])
 		ifNil: [ opalBytecodeBuilder send: selector ]
 		ifNotNil: [ :behavior | opalBytecodeBuilder send: selector toSuperOf: behavior ]
+]
+
+{ #category : 'ir-to-target' }
+DRTreegraphBytecodeGenerator >> stackIndexMapForOperands: operands [
+	"Answer a map from each value in the top of the generation stack to its index (1 is the top), covering at least the deepest occurrence of every operand.
+	An operand may occur several times on the stack (duplicated by its pusher for a user referencing it more than once), so the map must be built from the last occurrence of each operand, not just the topmost one."
+
+	| operandStackMap stackDepthToReorder |
+	operandStackMap := Dictionary new.
+	operands do: [ :op |
+			operandStackMap
+				at: op
+				put: (generationStack lastIndexOf: op ifAbsent: [ self error ]) ].
+	stackDepthToReorder := operandStackMap values max.
+	1 to: stackDepthToReorder do: [ :i |
+	operandStackMap at: (generationStack at: i) put: i ].
+	^ operandStackMap
+]
+
+{ #category : 'ir-to-target' }
+DRTreegraphBytecodeGenerator >> storeTopStackValuesIntoSwapTemps: stackDepthToReorder [
+	"Store the top stackDepthToReorder values into swap temps (the top value into swap1, the next into swap2, and so on), pop them from the abstract stack, and answer them from bottom to top."
+
+	| reorderedInstructions tempNames |
+	stackDepthToReorder > 10 ifTrue: [
+			'Long stack depth (' trace.
+			stackDepthToReorder trace.
+			') ' trace.
+			methodName traceCr ].
+	tempNames := (1 to: stackDepthToReorder) collect: [ :idx |
+		             ('swap' , idx asString) asSymbol ].
+	opalBytecodeBuilder addTemps: tempNames.
+	tempNames do: [ :n |
+			opalBytecodeBuilder storeTemp: n.
+			opalBytecodeBuilder popTop ].
+	reorderedInstructions := (generationStack first: stackDepthToReorder)
+		                         reversed.
+	stackDepthToReorder timesRepeat: [
+		self abstractPop: generationStack top ].
+	^ reorderedInstructions
 ]
 
 { #category : 'building' }
