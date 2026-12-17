@@ -75,6 +75,31 @@ DRMethodIRGenerator >> blockClosureGenerator [
 	^ blockGenerator
 ]
 
+{ #category : 'activation' }
+DRMethodIRGenerator >> createSelfInstructionFrom: aNode [
+	"Answer a new instruction loading self of the method that owns aNode.
+	The receiver type is stored in the instruction at creation time because
+	the scope init instruction may be removed later by DRCleanScopes."
+
+	| receiver |
+	receiver := self
+		            addInstructionFrom: aNode
+		            instructionKind: DRBCLoadReceiver.
+	receiver classType: self scope node methodNode methodClass asDRType.
+	^ receiver
+]
+
+{ #category : 'activation' }
+DRMethodIRGenerator >> defaultReturnValueForMethod: aDRMethod receiver: aReceiver [
+	"Answer the value representing self in the activation of aDRMethod.
+	It is not considered as pushed on the operand stack."
+
+	^ aReceiver ifNil: [
+		self createSelfInstructionFrom: aDRMethod codeNode.
+		self popOperand ]
+
+]
+
 { #category : 'visiting' }
 DRMethodIRGenerator >> finishCodeInterpretation: lastFrame [
 
@@ -551,19 +576,16 @@ DRMethodIRGenerator >> visitPragmaNode: aPragmaNode [
 
 { #category : 'visiting' }
 DRMethodIRGenerator >> visitSelfNode: aRBVariableNode [
-	"Push a new self instruction bound to the current init instruction"
+	"Push a new self instruction bound to the current scope"
 
-	^ (self topFrame homeFrame receiverWithState: executionState)
-		  ifNil: [ 
-			self
-				addInstructionFrom: aRBVariableNode
-				instructionKind: DRBCLoadReceiver
-				operands: { self scope initInstruction } ]
-		  ifNotNil: [ 
-			| operand |
-			operand := self topFrame homeFrame receiverWithState: executionState.
-			self pushOperand: operand.
-			operand ]
+	| homeReceiver |
+	homeReceiver := self topFrame homeFrame receiverWithState:
+		                executionState.
+	^ homeReceiver
+		  ifNil: [ self createSelfInstructionFrom: aRBVariableNode ]
+		  ifNotNil: [
+				  self pushOperand: homeReceiver.
+				  homeReceiver ]
 ]
 
 { #category : 'visiting' }
