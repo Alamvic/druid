@@ -517,6 +517,12 @@ DROpalExamples >> methodWithEarlyReturn: n [
 ]
 
 { #category : 'as yet unclassified' }
+DROpalExamples >> methodWithLoopAssertLike: aCollection [
+
+	1 to: aCollection size do: [ :i | self assertLike: i = 2 ]
+]
+
+{ #category : 'as yet unclassified' }
 DROpalExamples >> methodWithMultipleTypeAnnotations: aCollection [
 
 	<var: #aCollection type: #OrderedCollection>

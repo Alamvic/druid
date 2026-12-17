@@ -107,9 +107,8 @@ DRBytecodeGeneratorTest >> checkByteCode: byteCode in: compiledMethodIR [
 { #category : 'tests' }
 DRBytecodeGeneratorTest >> compileSelector: selector fromClass: aClass [
 
-	| method interpreter cfg |
-	method := aClass >> selector.
-	
+	| method cfg |
+	method := aClass >> selector.	
 	cfg := self generateDruidIRFor: method.
 	method := self generateMethodFromCFG: cfg withSelector: selector.
 	method methodClass: aClass.
@@ -830,6 +829,25 @@ DRBytecodeGeneratorTest >> testMethodWithEarlyReturn2 [
 	result := method valueWithReceiver: nil arguments: { 1 }.
 
 	self assert: result equals: 57
+]
+
+{ #category : 'vrac' }
+DRBytecodeGeneratorTest >> testMethodWithLoopAssertLike [
+
+	| newMethod |
+	compilerCompiler irGenerator typeSystem:
+		DRCustomisationTypeSystem new.
+	newMethod := self
+		             compileSelector: #methodWithLoopAssertLike:
+		             fromClass: DROpalExamples.
+	self
+		assert: newMethod
+		equalsResult: DROpalExamples >> #methodWithLoopAssertLike:
+		arguments: { #( 1 2 ) }.
+	self
+		assert: newMethod
+		equalsResult: DROpalExamples >> #methodWithLoopAssertLike:
+		arguments: { #( 2 ) }
 ]
 
 { #category : 'tests' }
