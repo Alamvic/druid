@@ -42,19 +42,17 @@ DRMethodIRGenerator >> addFrameReturn: aDRStackFrame [
 { #category : 'building' }
 DRMethodIRGenerator >> blockClosureFor: aRBBlockNode [
 
-	| allTemporaries block |
-	"Block closures could access to all temporaries, optimize it later"
-	allTemporaries := self temporariesFor: aRBBlockNode.
-
-	block := self
-		         addInstructionFrom: aRBBlockNode
-		         instructionKind: DRBlockClosure.
-
-	^ block
-		  blockNode: aRBBlockNode;
-		  outerContext: self topFrame;
-		  outerTemporaries: allTemporaries;
-		  yourself
+	                | block |
+	                block := self
+		                         addInstructionFrom: aRBBlockNode
+		                         instructionKind: DRBlockClosure.
+	                block
+		                blockNode: aRBBlockNode;
+		                outerContext: self topFrame;
+		                yourself.
+	                self scope initInstruction ifNotNil: [ :init |
+		                block addOperand: init ].
+	                ^ block
 ]
 
 { #category : 'building' }
@@ -469,9 +467,9 @@ DRMethodIRGenerator >> setupCFGScope: aCodeNode [
 ]
 
 { #category : 'as yet unclassified' }
-DRMethodIRGenerator >> temporariesFor: aOCNode [
+DRMethodIRGenerator >> temporariesFromExecutionStack: aOCNode [
  
-	^ executionState temporariesFor: aOCNode
+	^ executionState temporariesFromExecutionStack: aOCNode
 ]
 
 { #category : 'as yet unclassified' }

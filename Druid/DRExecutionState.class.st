@@ -119,9 +119,9 @@ DRExecutionState >> simplify [
 ]
 
 { #category : 'as yet unclassified' }
-DRExecutionState >> temporariesFor: aOCNode [
+DRExecutionState >> temporariesFromExecutionStack: aOCNode [
  
-	^ executionStack temporariesFor: aOCNode
+	^ executionStack temporariesFromExecutionStack: aOCNode
 ]
 
 { #category : 'frames' }

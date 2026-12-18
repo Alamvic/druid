@@ -19,10 +19,15 @@ DRMethodIRGeneratorInline >> currentBasicBlock: aDRBasicBlock [
 { #category : 'as yet unclassified' }
 DRMethodIRGeneratorInline >> defineTemporariesFrom: aDRCode on: aDRStackFrame [
 
-	super defineTemporariesFrom: aDRCode on: aDRStackFrame.
-
-	aDRCode outerTemporaries keysAndValuesDo: [ :name :instruction |
-		aDRStackFrame writeTemporaryNamed: name withValue: instruction ]
+	                super
+		                defineTemporariesFrom: aDRCode
+		                on: aDRStackFrame.
+	                aDRCode isDRBlockClosure ifFalse: [ ^ self ].
+	                (self temporariesFromExecutionStack: aDRCode codeNode)
+		                keysAndValuesDo: [ :name :instruction |
+			                aDRStackFrame
+				                writeTemporaryNamed: name
+				                withValue: instruction ]
 ]
 
 { #category : 'visiting' }

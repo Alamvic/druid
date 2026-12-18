@@ -80,12 +80,6 @@ DRMethod >> operands: aCollection [
 	operands := aCollection asOrderedCollection
 ]
 
-{ #category : 'as yet unclassified' }
-DRMethod >> outerTemporaries [
-
-	^ #(  )
-]
-
 { #category : 'initialization' }
 DRMethod >> setMaybeClosureTo: aDRStackFrame [ 
 	
