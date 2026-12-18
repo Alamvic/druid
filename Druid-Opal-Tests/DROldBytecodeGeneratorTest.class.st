@@ -1,6 +1,6 @@
 Class {
 	#name : 'DROldBytecodeGeneratorTest',
-	#superclass : 'DRBytecodeGeneratorTest',
+	#superclass : 'DRMethodCompilerTest',
 	#category : 'Druid-Opal-Tests',
 	#package : 'Druid-Opal-Tests'
 }
@@ -42,91 +42,6 @@ DROldBytecodeGeneratorTest >> testMethodAssignmentExpression [
 DROldBytecodeGeneratorTest >> testMethodEmptyIf [
 
 	self assertCompilationFor: #emptyIf fromClass: DROpalExamples
-]
-
-{ #category : 'vrac' }
-DROldBytecodeGeneratorTest >> testMethodInline [
-
-	self assertCompilationFor: #basicInlineMethod fromClass: DROpalExamples
-]
-
-{ #category : 'vrac' }
-DROldBytecodeGeneratorTest >> testMethodInlineBlockTwoOuterScopes [
-
-	self assertCompilationFor: #methodBlockTwoOuterScopes fromClass: DROpalExamples
-]
-
-{ #category : 'vrac' }
-DROldBytecodeGeneratorTest >> testMethodInlineFailsWithUnresolvedNonLocalReturns [
-
-	| inline |
-	inline := compilerCompiler optimisations removeFirst.
-	self assert: inline class equals: DRInline.
-
-	self
-		should: [
-				self
-					assertCompilationFor: #methodInlineUnresolvedBlockNonLocalReturn
-					fromClass: DROpalExamples ]
-		raise: Error
-		withExceptionDo: [ :err |
-			self assert: (err messageText beginsWith: 'Non-local return') ]
-]
-
-{ #category : 'vrac' }
-DROldBytecodeGeneratorTest >> testMethodInlineLoop [
-
-	self assertCompilationFor: #methodWithoutInnerDependencies fromClass: DROpalExamples 
-]
-
-{ #category : 'vrac' }
-DROldBytecodeGeneratorTest >> testMethodInlineObjectAccessInstVar [
-
-	self assertCompilationFor: #basicInlineMethodAccesInstVar fromClass: DROpalExamples checkByteCode: 'send: #instVarAt:'
-]
-
-{ #category : 'vrac' }
-DROldBytecodeGeneratorTest >> testMethodInlineObjectSettingInstVar [
-
-	self assertCompilationFor: #basicInlineMethodSettingInstVar fromClass: DROpalExamples checkByteCode: 'send: #instVarAt:put:'
-]
-
-{ #category : 'vrac' }
-DROldBytecodeGeneratorTest >> testMethodInlineSelfAccessInstVar [
-
-	self assertCompilationFor: #basicInlineMethodSelfAccesInstVar fromClass: DROpalExamples checkByteCode: 'pushInstVar:'
-]
-
-{ #category : 'vrac' }
-DROldBytecodeGeneratorTest >> testMethodInlineSelfSettingInstVar [
-
-	self assertCompilationFor: #basicInlineMethodSelfSettingInstVar fromClass: DROpalExamples checkByteCode: 'storeInstVar:'.
-	self assertCompilationFor: #basicInlineMethodSelfSettingInstVarOnReturn fromClass: DROpalExamples checkByteCode: 'storeInstVar:'.
-	self assertCompilationFor: #basicInlineMethodSelfSettingInstVarWithUsers fromClass: DROpalExamples checkByteCode: 'storeInstVar:'.
-]
-
-{ #category : 'vrac' }
-DROldBytecodeGeneratorTest >> testMethodInlineToDo [
-
-	self assertCompilationFor: #methodWithToDo fromClass: DROpalExamples
-]
-
-{ #category : 'vrac' }
-DROldBytecodeGeneratorTest >> testMethodInlineToDoInner [
-
-	self assertCompilationFor: #methodWithTwoToDos fromClass: DROpalExamples
-]
-
-{ #category : 'vrac' }
-DROldBytecodeGeneratorTest >> testMethodInlinedWhileTrue [
-
-	self assertCompilationFor: #simpleMethodWithBlockWhileTrue fromClass: DROpalExamples 
-]
-
-{ #category : 'vrac' }
-DROldBytecodeGeneratorTest >> testMethodInlinedWhileTrueWithTemp [
-
-	self assertCompilationFor: #simpleMethodWithBlockWhileTrueWithTemp fromClass: DROpalExamples 
 ]
 
 { #category : 'vrac' }
@@ -392,6 +307,20 @@ DROldBytecodeGeneratorTest >> testMethodWithPragmaPrimitive [
 		assertCompilationNoInlineFor: #simpleMethodWithPragmaPrimitive
 		fromClass: DROpalExamples
 		arguments: {  }
+]
+
+{ #category : 'vrac' }
+DROldBytecodeGeneratorTest >> testMethodWithSameBlockTwice [
+
+	| newMethod |
+	compilerCompiler irGenerator typeSystem:
+		DRCustomisationTypeSystem new.
+	newMethod := self
+		             compileSelector: #methodWithSameBlockTwice
+		             fromClass: DROpalExamples.
+	self
+		assert: newMethod
+		equalsResult: DROpalExamples >> #methodWithSameBlockTwice
 ]
 
 { #category : 'vrac' }
