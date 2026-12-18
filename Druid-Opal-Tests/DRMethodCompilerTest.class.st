@@ -107,9 +107,16 @@ DRMethodCompilerTest >> checkByteCode: byteCode in: compiledMethodIR [
 { #category : 'tests' }
 DRMethodCompilerTest >> compileSelector: selector fromClass: aClass [
 
+	^ self compileSelector: selector fromClass: aClass doing: [  ]
+]
+
+{ #category : 'tests' }
+DRMethodCompilerTest >> compileSelector: selector fromClass: aClass doing: aBlock [
+
 	| method cfg |
 	method := aClass >> selector.	
 	cfg := self generateDruidIRFor: method.
+	aBlock cull: cfg.
 	method := self generateMethodFromCFG: cfg withSelector: selector.
 	method methodClass: aClass.
 	^ method
@@ -120,7 +127,7 @@ DRMethodCompilerTest >> generateDruidIRFor: method [
 
 	| cfg |
 	cfg := compilerCompiler generateDruidIRFor: method.
-	compilerCompiler optimize: cfg.	
+	compilerCompiler optimize: cfg.
 	^ cfg
 ]
 

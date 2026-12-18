@@ -6,6 +6,14 @@ Class {
 }
 
 { #category : 'tests' }
+DRBytecodeGeneratorWithInliningTests >> methodWithInlinedBlockCapturingAssertionArguments [
+	"TestCase>>assert:equals: creates a description block that captures both of its arguments.
+	This is the smallest method that reproduces the missing outer-temporary dependency."
+
+	self assert: 1 equals: 1
+]
+
+{ #category : 'tests' }
 DRBytecodeGeneratorWithInliningTests >> test001_InlineAndReturnToDoResult [
 
 	| newMethod receiver result |
@@ -170,6 +178,22 @@ DRBytecodeGeneratorWithInliningTests >> testMethodWithInlinedBlockCapturingArgum
 		assert: newMethod
 		equalsResult: DROpalExamples >> #methodWithInlinedBlockCapturingArgument:
 		arguments: { 0 }
+]
+
+{ #category : 'tests' }
+DRBytecodeGeneratorWithInliningTests >> testMethodWithInlinedBlockCapturingAssertionArguments [
+
+	| newMethod |
+	compilerCompiler irGenerator typeSystem: DRCustomisationTypeSystem new.
+	newMethod := self
+		             compileSelector: #methodWithInlinedBlockCapturingAssertionArguments
+		             fromClass: self class
+						 doing: [:cfg | "Second optimization for more inlines"
+							compilerCompiler optimize: cfg].
+	self
+		assert: newMethod
+		equalsResult: self class >> #methodWithInlinedBlockCapturingAssertionArguments
+
 ]
 
 { #category : 'tests' }
