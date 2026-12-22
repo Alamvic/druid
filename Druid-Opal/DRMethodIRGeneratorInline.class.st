@@ -56,23 +56,10 @@ DRMethodIRGeneratorInline >> handleCFGScope: methodNode [
 { #category : 'initialization' }
 DRMethodIRGeneratorInline >> initializeArgumentsNames: aDRCode with: argumentsValues [
 
-	| argumentNames |
 	super initializeArgumentsNames: aDRCode with: argumentsValues.
-
 	self initializeScope.
-
-	"Copy values to argument temps"
-	argumentNames := aDRCode codeNode argumentNames.
-	argumentNames withIndexDo: [ :name :index |
-		| store |
-		store := self
-			         addInstructionWithNoResultFrom: self scope node
-			         instructionKind: DRBCStoreTemporaryVariable
-			         operands: {
-					         name.
-					         (argumentsValues at: index) }.
-		store scope: self scope.
-		self popOperand ]
+	self storeArguments: aDRCode withValues: argumentsValues.
+	self storeSelfBindingFor: aDRCode
 ]
 
 { #category : 'testing' }
@@ -123,7 +110,49 @@ DRMethodIRGeneratorInline >> setupCFGScope: aCodeNode [
 	arguments := aCodeNode arguments collect: [ :a | a variable ].
 
 	self scope addTempVariables: temporaries , arguments.
+	(aCodeNode isMethod and: [ aCodeNode hasBlockAccessingSelf ]) ifTrue: [
+		self scope addTempNames: { DRScope selfBindingName } ].
 	self scope node: aCodeNode
+]
+
+{ #category : 'initialization' }
+DRMethodIRGeneratorInline >> storeArguments: aDRCode withValues: argumentsValues [
+
+	aDRCode codeNode argumentNames withIndexDo: [ :name :index |
+		| store |
+		store := self
+			addInstructionWithNoResultFrom: self scope node
+			instructionKind: DRBCStoreTemporaryVariable
+			operands: {
+				name.
+				(argumentsValues at: index) }.
+		store scope: self scope.
+		self popOperand ]
+]
+
+{ #category : 'initialization' }
+DRMethodIRGeneratorInline >> storeSelfBindingFor: aDRCode [
+	"Save the receiver like an argument so blocks can capture it through the
+	normal temporary variable machinery."
+
+	| receiver store |
+	(aDRCode isDRBlockClosure or: [ self scope hasSelfBinding not ]) ifTrue: [
+		^ self ].
+
+	receiver := self topFrame receiverWithState: executionState.
+	receiver ifNil: [ ^ self ].
+
+	self topFrame
+		writeTemporaryNamed: DRScope selfBindingName
+		withValue: receiver.
+	store := self
+		addInstructionWithNoResultFrom: self scope node
+		instructionKind: DRBCStoreTemporaryVariable
+		operands: {
+			DRScope selfBindingName.
+			receiver }.
+	store scope: self scope.
+	self popOperand
 ]
 
 { #category : 'visiting' }

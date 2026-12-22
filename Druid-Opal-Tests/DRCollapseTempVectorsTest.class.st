@@ -278,7 +278,7 @@ DRCollapseTempVectorsTest >> testInlineMultiMethods [
 	self assert: inlinedMethod1Scope definedTempVectors equals: vector1.
 	self
 		assert: inlinedMethod1Scope outerCopiedVarNames
-		equals: #( #selectBlock #newCollection ).
+		equals: #( #selectBlock #newCollection #self ).
 
 	self assert: block1CFG scope argumentNames equals: #( index ).
 	self assert: block1CFG scope tempVarNames isEmpty.
@@ -286,7 +286,7 @@ DRCollapseTempVectorsTest >> testInlineMultiMethods [
 	self assert: block1CFG scope outerCopiedVarNames isEmpty.
 	self
 		assert: block1CFG scope allIncomingCopiedVarNames
-		equals: #( #selectBlock #newCollection '2vector3' ).
+		equals: #( #selectBlock #newCollection  #self '2vector3' ).
 
 	"Inline 2"
 	self assert: inlinedMethod2Scope argumentNames isEmpty.

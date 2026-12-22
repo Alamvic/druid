@@ -288,17 +288,17 @@ DRMethodIRGenerator >> interpretInlinedCode: code receiver: receiver arguments: 
 
 	| inlineGenerator lastFrame |
 	inlineGenerator := self inlineGenerator
-		                   numberOfArguments: arguments size;
-		                   executionState: executionState copy;
-		                   yourself.
+		numberOfArguments: arguments size;
+		executionState: executionState copy;
+		yourself.
 
 	"Jump to inlining block"
 	self currentBasicBlock jumpTo: inlineGenerator newBasicBlock.
 
 	lastFrame := inlineGenerator
-		             interpretCode: code
-		             receiver: receiver
-		             arguments: arguments.
+		interpretCode: code
+		receiver: receiver
+		arguments: arguments.
 
 	"Jump back and push return value"
 	inlineGenerator currentBasicBlock jumpTo: self newBasicBlock.
@@ -574,16 +574,29 @@ DRMethodIRGenerator >> visitPragmaNode: aPragmaNode [
 
 { #category : 'visiting' }
 DRMethodIRGenerator >> visitSelfNode: aRBVariableNode [
-	"Push a new self instruction bound to the current scope"
+	"Push a new self instruction bound to the current scope.
+	Self belongs to the method that lexically contains the AST node, even
+	when a block is being inlined through another method's send."
 
-	| homeReceiver |
-	homeReceiver := self topFrame homeFrame receiverWithState:
-		                executionState.
+	| lexicalMethodScope selfBindingScope homeReceiver loadSelf |
+	lexicalMethodScope := self scope lookupScopeForNode:
+		aRBVariableNode methodNode.
+	selfBindingScope := lexicalMethodScope ifNotNil: [
+		lexicalMethodScope lookupScopeWithSelfBinding ].
+	selfBindingScope ifNotNil: [
+		loadSelf := self
+			addInstructionFrom: aRBVariableNode
+			instructionKind: DRBCLoadTemporaryVariable
+			operands: { DRScope selfBindingName }.
+		loadSelf scope: selfBindingScope.
+		^ loadSelf ].
+
+	homeReceiver := self topFrame homeFrame receiverWithState: executionState.
 	^ homeReceiver
-		  ifNil: [ self createSelfInstructionFrom: aRBVariableNode ]
-		  ifNotNil: [
-				  self pushOperand: homeReceiver.
-				  homeReceiver ]
+		ifNil: [ self createSelfInstructionFrom: aRBVariableNode ]
+		ifNotNil: [
+			self pushOperand: homeReceiver.
+			homeReceiver ]
 ]
 
 { #category : 'visiting' }

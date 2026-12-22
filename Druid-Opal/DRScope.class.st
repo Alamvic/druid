@@ -28,6 +28,13 @@ Class {
 	#tag : 'IR'
 }
 
+{ #category : 'accessing' }
+DRScope class >> selfBindingName [
+	"Name of the synthetic temporary that stores the receiver of an inlined method."
+
+	^ #self
+]
+
 { #category : 'query' }
 DRScope >> addArgumentIntoCopied: argName [
 
@@ -137,6 +144,12 @@ DRScope >> definedTempVectors [
 ]
 
 { #category : 'testing' }
+DRScope >> hasSelfBinding [
+
+	^ tempVars anySatisfy: [ :var | var name = self class selfBindingName ]
+]
+
+{ #category : 'testing' }
 DRScope >> hasTempVector [
 
 	^ true
@@ -232,11 +245,9 @@ DRScope >> lookupScopeDefining: aVariable ifNone: noneBlock [
 	^ outerScope
 		  ifNotNil: [ :os |
 			  os lookupScopeDefining: aVariable ifNone: [
-				  noneBlock cull: aVariable.
-				  ^ self ] ]
+				  noneBlock cull: aVariable ] ]
 		  ifNil: [
-			  noneBlock cull: aVariable.
-			  self ]
+			  noneBlock cull: aVariable ]
 ]
 
 { #category : 'query' }
@@ -244,6 +255,20 @@ DRScope >> lookupScopeForNode: anOCNode [
 
 	node = anOCNode ifTrue: [ ^ self ].
 	^ outerScope ifNotNil: [ :scope | scope lookupScopeForNode: anOCNode ]
+]
+
+{ #category : 'query' }
+DRScope >> lookupScopeWithSelfBinding [
+	"Answer the nearest scope that stores its method receiver in a self temporary.
+	A nested method defines its own receiver, so do not look past it.
+	Nil means self must be loaded from the receiver."
+
+	^ self hasSelfBinding
+		ifTrue: [ self ]
+		ifFalse: [
+			self node isMethod
+				ifTrue: [ nil ]
+				ifFalse: [ outerScope ifNotNil: [ :scope | scope lookupScopeWithSelfBinding ] ] ]
 ]
 
 { #category : 'query' }
