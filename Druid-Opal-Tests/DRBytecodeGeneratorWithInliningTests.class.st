@@ -57,6 +57,45 @@ DRBytecodeGeneratorWithInliningTests >> test003_InlineMethodWithImplicitReturn [
 	self assert: result equals: 2
 ]
 
+{ #category : 'tests' }
+DRBytecodeGeneratorWithInliningTests >> testInlineConstantReceiverCapturedByClosure [
+
+	                | newMethod receiver result |
+	                newMethod := self
+		                             compileSelector:
+		                             #methodInlineConstantReceiverCapturedByClosure
+		                             fromClass: DROpalExamples.
+	                receiver := DROpalExamples new.
+	                result := newMethod valueWithReceiver: receiver.
+	                self assert: result equals: 'test'
+]
+
+{ #category : 'tests' }
+DRBytecodeGeneratorWithInliningTests >> testInlineConstantReceiverUsedInBasicAt [
+
+	                | newMethod receiver result |
+	                newMethod := self
+		                             compileSelector:
+		                             #methodInlineConstantReceiverUsedInBasicAt
+		                             fromClass: DROpalExamples.
+	                receiver := DROpalExamples new.
+	                result := newMethod valueWithReceiver: receiver.
+	                self assert: result equals: 9
+]
+
+{ #category : 'tests' }
+DRBytecodeGeneratorWithInliningTests >> testInlineConstantReceiverUsedInMessageSend [
+
+	                | newMethod receiver result |
+	                newMethod := self
+		                             compileSelector:
+		                             #methodInlineConstantReceiverUsedInMessageSend
+		                             fromClass: DROpalExamples.
+	                receiver := DROpalExamples new.
+	                result := newMethod valueWithReceiver: receiver.
+	                self assert: result
+]
+
 { #category : 'vrac' }
 DRBytecodeGeneratorWithInliningTests >> testMethodInline [
 

@@ -489,6 +489,30 @@ DROpalExamples >> methodEmptyBlock [
 	
 ]
 
+{ #category : 'examples' }
+DROpalExamples >> methodIncludesSubstring [
+
+	                ^ 'testing this string' includesSubstring: 'ring'
+]
+
+{ #category : 'examples' }
+DROpalExamples >> methodInlineConstantReceiverCapturedByClosure [
+
+	                ^ 'test' asPluralBasedOn: #( 1 )
+]
+
+{ #category : 'examples' }
+DROpalExamples >> methodInlineConstantReceiverUsedInBasicAt [
+
+	                ^ '123éàôüÖẞ' indexOfWideCharacterFrom: 1 to: 9
+]
+
+{ #category : 'examples' }
+DROpalExamples >> methodInlineConstantReceiverUsedInMessageSend [
+
+	                ^ 'testing this string' includesSubstring: 'ring'
+]
+
 { #category : 'as yet unclassified' }
 DROpalExamples >> methodInlineThenSendClass: aCollection [
 
