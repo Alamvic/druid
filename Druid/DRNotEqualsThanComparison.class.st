@@ -36,3 +36,9 @@ DRNotEqualsThanComparison >> reversed [
 	"Returns the same condition but with reversed operands: x ~= y --> y ~= x"
 	^ DRNotEqualsThanComparison new
 ]
+
+{ #category : 'SCCP' }
+DRNotEqualsThanComparison >> sccpOperateOnLattice: operand and: operand2 [
+
+	^ (operand sccpEquals: operand2) not
+]

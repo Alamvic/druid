@@ -2,7 +2,7 @@ Class {
 	#name : 'DRBCLoadArgument',
 	#superclass : 'DRBCTemporaryVariableInstruction',
 	#instVars : [
-		'argName'
+		'argNum'
 	],
 	#category : 'Druid-Opal-IR',
 	#package : 'Druid-Opal',
@@ -18,19 +18,19 @@ DRBCLoadArgument >> acceptVisitor: aVisitor [
 { #category : 'accessing' }
 DRBCLoadArgument >> argName [
 
-	^ argName
+	^ variableName
 ]
 
 { #category : 'accessing' }
 DRBCLoadArgument >> argName: selector [
 
-	argName := selector
+	variableName := selector
 ]
 
 { #category : 'accessing' }
 DRBCLoadArgument >> argNum [
 
-	^ variableName
+	^ argNum 
 ]
 
 { #category : 'accessing' }
@@ -55,6 +55,13 @@ DRBCLoadArgument >> isMandatoryInstruction [
 DRBCLoadArgument >> opcode [
 	
 	^ 'LoadArg'
+]
+
+{ #category : 'accessing' }
+DRBCLoadArgument >> operands: aCollection [
+
+	argNum := aCollection first.
+	super operands: aCollection allButFirst
 ]
 
 { #category : 'SCCP' }
