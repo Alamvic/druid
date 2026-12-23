@@ -32,23 +32,7 @@ DRMethod >> codeNode [
 { #category : 'activation' }
 DRMethod >> defaultReturnValueForInterpreter: interpreter receiver: aReceiver [
 
-	| receiver |
-	(interpreter isKindOf: DRMetaCompilerIRGenerator)
-		ifTrue: [
-				receiver := interpreter
-					            addInstructionFrom: self codeNode
-					            instructionKind: DRCGLoadReceiver.
-				interpreter popOperand ]
-		ifFalse: [
-				receiver := aReceiver
-					            ifNil: [
-							            interpreter
-								            addInstructionFrom: self codeNode
-								            instructionKind: DRBCLoadReceiver
-								            operands: { interpreter scope initInstruction }.
-							            interpreter popOperand ]
-					            ifNotNil: [ aReceiver ] ].
-	^ receiver
+	^ interpreter defaultReturnValueForMethod: self receiver: aReceiver
 ]
 
 { #category : 'executing' }
@@ -94,12 +78,6 @@ DRMethod >> operands: aCollection [
 
 	"Do not track users from methods"
 	operands := aCollection asOrderedCollection
-]
-
-{ #category : 'as yet unclassified' }
-DRMethod >> outerTemporaries [
-
-	^ #(  )
 ]
 
 { #category : 'initialization' }

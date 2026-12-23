@@ -349,10 +349,6 @@ DRBytecodeGenerator >> visitLoadLiteralVariable: aDRLoadLiteralVariable [
 
 { #category : 'visiting' }
 DRBytecodeGenerator >> visitLoadReceiver: aDRLoadReceiver [ 
-	
-	"We write the receiver as pushSelf only we are on the toplevel scope.
-	Otherwise this instruction should have been transformed before to another expression"
-	self assert: aDRLoadReceiver operand1 scope homeScope == aDRLoadReceiver controlFlowGraph scope homeScope.
 
 	builder pushReceiver
 ]

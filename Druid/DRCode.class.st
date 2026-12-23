@@ -24,7 +24,7 @@ DRCode >> defaultReturnValueForInterpreter: interpreter receiver: aReceiver [
 	self subclassResponsibility
 ]
 
-{ #category : 'testing' }
+{ #category : 'initialization' }
 DRCode >> initialize [
 
 	super initialize.

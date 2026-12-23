@@ -137,7 +137,7 @@ DRExecutionStack >> size [
 ]
 
 { #category : 'as yet unclassified' }
-DRExecutionStack >> temporariesFor: aOCNode [
+DRExecutionStack >> temporariesFromExecutionStack: aOCNode [
  
 	| allTemporaries |
 	allTemporaries := stateStack select: [ :frame | aOCNode allParents includes: frame method ] thenCollect: [ :frame | frame temporaries ].

@@ -42,19 +42,17 @@ DRMethodIRGenerator >> addFrameReturn: aDRStackFrame [
 { #category : 'building' }
 DRMethodIRGenerator >> blockClosureFor: aRBBlockNode [
 
-	| allTemporaries block |
-	"Block closures could access to all temporaries, optimize it later"
-	allTemporaries := self temporariesFor: aRBBlockNode.
-
-	block := self
-		         addInstructionFrom: aRBBlockNode
-		         instructionKind: DRBlockClosure.
-
-	^ block
-		  blockNode: aRBBlockNode;
-		  outerContext: self topFrame;
-		  outerTemporaries: allTemporaries;
-		  yourself
+	                | block |
+	                block := self
+		                         addInstructionFrom: aRBBlockNode
+		                         instructionKind: DRBlockClosure.
+	                block
+		                blockNode: aRBBlockNode;
+		                outerContext: self topFrame;
+		                yourself.
+	                self scope initInstruction ifNotNil: [ :init |
+		                block addOperand: init ].
+	                ^ block
 ]
 
 { #category : 'building' }
@@ -73,6 +71,31 @@ DRMethodIRGenerator >> blockClosureGenerator [
 		id: self instructionFactory allocateScopeId.
 		
 	^ blockGenerator
+]
+
+{ #category : 'activation' }
+DRMethodIRGenerator >> createSelfInstructionFrom: aNode [
+	"Answer a new instruction loading self of the method that owns aNode.
+	The receiver type is stored in the instruction at creation time because
+	the scope init instruction may be removed later by DRCleanScopes."
+
+	| receiver |
+	receiver := self
+		            addInstructionFrom: aNode
+		            instructionKind: DRBCLoadReceiver.
+	receiver classType: self scope node methodNode methodClass asDRType.
+	^ receiver
+]
+
+{ #category : 'activation' }
+DRMethodIRGenerator >> defaultReturnValueForMethod: aDRMethod receiver: aReceiver [
+	"Answer the value representing self in the activation of aDRMethod.
+	It is not considered as pushed on the operand stack."
+
+	^ aReceiver ifNil: [
+		self createSelfInstructionFrom: aDRMethod codeNode.
+		self popOperand ]
+
 ]
 
 { #category : 'visiting' }
@@ -265,17 +288,17 @@ DRMethodIRGenerator >> interpretInlinedCode: code receiver: receiver arguments: 
 
 	| inlineGenerator lastFrame |
 	inlineGenerator := self inlineGenerator
-		                   numberOfArguments: arguments size;
-		                   executionState: executionState copy;
-		                   yourself.
+		numberOfArguments: arguments size;
+		executionState: executionState copy;
+		yourself.
 
 	"Jump to inlining block"
 	self currentBasicBlock jumpTo: inlineGenerator newBasicBlock.
 
 	lastFrame := inlineGenerator
-		             interpretCode: code
-		             receiver: receiver
-		             arguments: arguments.
+		interpretCode: code
+		receiver: receiver
+		arguments: arguments.
 
 	"Jump back and push return value"
 	inlineGenerator currentBasicBlock jumpTo: self newBasicBlock.
@@ -444,9 +467,9 @@ DRMethodIRGenerator >> setupCFGScope: aCodeNode [
 ]
 
 { #category : 'as yet unclassified' }
-DRMethodIRGenerator >> temporariesFor: aOCNode [
+DRMethodIRGenerator >> temporariesFromExecutionStack: aOCNode [
  
-	^ executionState temporariesFor: aOCNode
+	^ executionState temporariesFromExecutionStack: aOCNode
 ]
 
 { #category : 'as yet unclassified' }
@@ -551,19 +574,29 @@ DRMethodIRGenerator >> visitPragmaNode: aPragmaNode [
 
 { #category : 'visiting' }
 DRMethodIRGenerator >> visitSelfNode: aRBVariableNode [
-	"Push a new self instruction bound to the current init instruction"
+	"Push a new self instruction bound to the current scope.
+	Self belongs to the method that lexically contains the AST node, even
+	when a block is being inlined through another method's send."
 
-	^ (self topFrame homeFrame receiverWithState: executionState)
-		  ifNil: [ 
-			self
-				addInstructionFrom: aRBVariableNode
-				instructionKind: DRBCLoadReceiver
-				operands: { self scope initInstruction } ]
-		  ifNotNil: [ 
-			| operand |
-			operand := self topFrame homeFrame receiverWithState: executionState.
-			self pushOperand: operand.
-			operand ]
+	| lexicalMethodScope selfBindingScope homeReceiver loadSelf |
+	lexicalMethodScope := self scope lookupScopeForNode:
+		aRBVariableNode methodNode.
+	selfBindingScope := lexicalMethodScope ifNotNil: [
+		lexicalMethodScope lookupScopeWithSelfBinding ].
+	selfBindingScope ifNotNil: [
+		loadSelf := self
+			addInstructionFrom: aRBVariableNode
+			instructionKind: DRBCLoadTemporaryVariable
+			operands: { DRScope selfBindingName }.
+		loadSelf scope: selfBindingScope.
+		^ loadSelf ].
+
+	homeReceiver := self topFrame homeFrame receiverWithState: executionState.
+	^ homeReceiver
+		ifNil: [ self createSelfInstructionFrom: aRBVariableNode ]
+		ifNotNil: [
+			self pushOperand: homeReceiver.
+			homeReceiver ]
 ]
 
 { #category : 'visiting' }

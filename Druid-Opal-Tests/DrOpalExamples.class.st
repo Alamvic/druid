@@ -13,14 +13,23 @@ Class {
 	#package : 'Druid-Opal-Tests'
 }
 
-{ #category : 'as yet unclassified' }
-DROpalExamples >> assertLike: aBoolean [
+{ #category : 'examples' }
+DROpalExamples >> assertWithBlockCapturingArgument: aBoolean [
+
+	| block |
+	block := [ aBoolean ].
+	aBoolean ifTrue: [ ^ self ].
+	^ block value
+]
+
+{ #category : 'examples' }
+DROpalExamples >> assertWithBlockNotCapturingArgument: aBoolean [
 
 	| block |
 	block := [ self class ].
 	aBoolean ifTrue: [ ^ self ].
 	block value.
-	self class
+	^ self class
 ]
 
 { #category : 'as yet unclassified' }
@@ -101,6 +110,14 @@ DROpalExamples >> basicMethodWithBlockArg: aBlock [
 	tmp1  := aBlock value: 5.
 	^ tmp1
 	
+]
+
+{ #category : 'examples' }
+DROpalExamples >> blockCapturingTwoOuterVariables: arg [
+
+	| temp2 |
+	temp2 := arg + 1.
+	^ [ temp2 + arg ]
 ]
 
 { #category : 'as yet unclassified' }
@@ -439,6 +456,15 @@ DROpalExamples >> methodBlockTwoOuterScopes [
 	^ block value
 ]
 
+{ #category : 'examples' }
+DROpalExamples >> methodBlockTwoOuterScopesWithInlinedArgument [
+
+	| temp block |
+	temp := 42.
+	block := self blockCapturingTwoOuterVariables: temp.
+	^ block value
+]
+
 { #category : 'as yet unclassified' }
 DROpalExamples >> methodBlockWithValueCalledTwice [
 
@@ -461,6 +487,30 @@ DROpalExamples >> methodEmptyBlock [
 	temp:= self basicMethodWithBlock: [ ].
 	^ temp
 	
+]
+
+{ #category : 'examples' }
+DROpalExamples >> methodIncludesSubstring [
+
+	                ^ 'testing this string' includesSubstring: 'ring'
+]
+
+{ #category : 'examples' }
+DROpalExamples >> methodInlineConstantReceiverCapturedByClosure [
+
+	                ^ 'test' asPluralBasedOn: #( 1 )
+]
+
+{ #category : 'examples' }
+DROpalExamples >> methodInlineConstantReceiverUsedInBasicAt [
+
+	                ^ '123éàôüÖẞ' indexOfWideCharacterFrom: 1 to: 9
+]
+
+{ #category : 'examples' }
+DROpalExamples >> methodInlineConstantReceiverUsedInMessageSend [
+
+	                ^ 'testing this string' includesSubstring: 'ring'
 ]
 
 { #category : 'as yet unclassified' }
@@ -489,12 +539,6 @@ DROpalExamples >> methodWithArg: aCollection [
 ]
 
 { #category : 'as yet unclassified' }
-DROpalExamples >> methodWithAssertLikeAndBlock: value [
-
-	self assertLike: value = 42
-]
-
-{ #category : 'as yet unclassified' }
 DROpalExamples >> methodWithAssignmentExpression [
 
 	| irow |
@@ -516,6 +560,39 @@ DROpalExamples >> methodWithEarlyReturn: n [
 	^ 57
 ]
 
+{ #category : 'examples' }
+DROpalExamples >> methodWithInlinedBlockCapturingArgument: value [
+
+	self assertWithBlockCapturingArgument: value = 42
+]
+
+{ #category : 'examples' }
+DROpalExamples >> methodWithInlinedBlockCapturingOuterTemp [
+
+	| temp block |
+	temp := 42.
+	block := [ temp ].
+	^ block value
+]
+
+{ #category : 'examples' }
+DROpalExamples >> methodWithInlinedBlockNotCapturingArgument: value [
+
+	self assertWithBlockNotCapturingArgument: value = 42
+]
+
+{ #category : 'examples' }
+DROpalExamples >> methodWithLoopInlinedBlockCapturingArgument: aCollection [
+
+	1 to: aCollection size do: [ :i | self assertWithBlockCapturingArgument: i = 2 ]
+]
+
+{ #category : 'examples' }
+DROpalExamples >> methodWithLoopInlinedBlockNotCapturingArgument: aCollection [
+
+	1 to: aCollection size do: [ :i | self assertWithBlockNotCapturingArgument: i = 2 ]
+]
+
 { #category : 'as yet unclassified' }
 DROpalExamples >> methodWithMultipleTypeAnnotations: aCollection [
 
@@ -528,6 +605,12 @@ DROpalExamples >> methodWithMultipleTypeAnnotations: aCollection [
 DROpalExamples >> methodWithNoTypeAnnotation: aCollection [
 	
 	^ aCollection select: [ :element | element even ]
+]
+
+{ #category : 'as yet unclassified' }
+DROpalExamples >> methodWithSameBlockTwice [
+
+	^ ' foo ' trimBoth
 ]
 
 { #category : 'as yet unclassified' }

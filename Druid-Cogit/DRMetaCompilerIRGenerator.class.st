@@ -26,6 +26,17 @@ DRMetaCompilerIRGenerator >> currentPrimitiveFailureCode: anInstruction [
 	self executionState primitiveFailureCode: anInstruction
 ]
 
+{ #category : 'activation' }
+DRMetaCompilerIRGenerator >> defaultReturnValueForMethod: aDRMethod receiver: aReceiver [
+
+	| receiver |
+	receiver := self
+		            addInstructionFrom: aDRMethod codeNode
+		            instructionKind: DRCGLoadReceiver.
+	self popOperand.
+	^ receiver
+]
+
 { #category : 'initialization' }
 DRMetaCompilerIRGenerator >> initialize [
 

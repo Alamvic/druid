@@ -1,9 +1,6 @@
 Class {
 	#name : 'DRBCLoadReceiver',
 	#superclass : 'DRInstruction',
-	#instVars : [
-		'scope'
-	],
 	#category : 'Druid-Opal-IR',
 	#package : 'Druid-Opal',
 	#tag : 'IR'
@@ -29,10 +26,11 @@ DRBCLoadReceiver >> sccpLatticeValueFor: sccp [
 ]
 
 { #category : 'types' }
-DRBCLoadReceiver >> typeWithAlreadySeen: aCollection [ 
-
+DRBCLoadReceiver >> typeWithAlreadySeen: aCollection [
 	"self is of the type of the class where it is declared.
-	That is, it is an instance of that class or one of its subclasses"
-		
-	^ self operand1 scope node methodNode methodClass asDRType
+	That is, it is an instance of that class or one of its subclasses.
+	The type is computed and stored at instruction creation time because
+	the scope's init instruction may be removed later by DRCleanScopes."
+
+	^ classType ifNil: [ DRUndefinedType new ]
 ]

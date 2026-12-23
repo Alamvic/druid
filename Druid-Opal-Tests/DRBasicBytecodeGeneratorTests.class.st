@@ -1,6 +1,6 @@
 Class {
 	#name : 'DRBasicBytecodeGeneratorTests',
-	#superclass : 'DRBytecodeGeneratorTest',
+	#superclass : 'DRMethodCompilerTest',
 	#category : 'Druid-Opal-Tests',
 	#package : 'Druid-Opal-Tests'
 }

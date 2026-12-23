@@ -197,7 +197,7 @@ DRInstruction >> indexInBasicBlock [
 	^ self basicBlock indexOfInstruction: self
 ]
 
-{ #category : 'testing' }
+{ #category : 'initialization' }
 DRInstruction >> initialize [
 
 	super initialize.

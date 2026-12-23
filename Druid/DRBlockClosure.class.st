@@ -4,8 +4,7 @@ Class {
 	#instVars : [
 		'outerContext',
 		'blockNode',
-		'blockCFG',
-		'outerTemporaries'
+		'blockCFG'
 	],
 	#category : 'Druid-CompilerCompiler',
 	#package : 'Druid',
@@ -87,13 +86,6 @@ DRBlockClosure >> hash [
 ]
 
 { #category : 'testing' }
-DRBlockClosure >> initialize [
-
-	super initialize.
-	outerTemporaries := Dictionary new
-]
-
-{ #category : 'testing' }
 DRBlockClosure >> isDRBlockClosure [
 	
 	^ true
@@ -133,29 +125,6 @@ DRBlockClosure >> outerContext [
 DRBlockClosure >> outerContext: anObject [
 
 	outerContext := anObject
-]
-
-{ #category : 'accessing' }
-DRBlockClosure >> outerTemporaries [
-	^ outerTemporaries
-]
-
-{ #category : 'as yet unclassified' }
-DRBlockClosure >> outerTemporaries: aDictionary [
-
-	outerTemporaries := aDictionary.
-	self operands: aDictionary values
-]
-
-{ #category : 'replacing' }
-DRBlockClosure >> replaceOperand: anOperand by: anotherOperand [
-
-	| key |
-	"TODO: Improve this code for border cases and confirm this decision"
-	key := outerTemporaries keyAtValue: anOperand.
-	outerTemporaries at: key put: anotherOperand.
-
-	^ super replaceOperand: anOperand by: anotherOperand
 ]
 
 { #category : 'SCCP' }

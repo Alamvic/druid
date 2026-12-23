@@ -215,57 +215,40 @@ DRTreegraphBytecodeGenerator >> numArgs: anInteger [
 ]
 
 { #category : 'ir-to-target' }
-DRTreegraphBytecodeGenerator >> reorderOperands: operands [
-	"Maybe there is nothing to do"
+DRTreegraphBytecodeGenerator >> pushValues: values usingIndexMap: operandStackMap [
+	"Push each value back from its swap temp, in the given order, mirroring the abstract stack."
 
-	| operandStackMap stackDepthToReorder tempNames reorderedInstructions otherInstructions |
+	values do: [ :value |
+			| index |
+			index := operandStackMap at: value.
+			opalBytecodeBuilder pushTemp: ('swap' , index asString) asSymbol.
+			self abstractPush: value ]
+]
+
+{ #category : 'ir-to-target' }
+DRTreegraphBytecodeGenerator >> reorderOperands: operands [
+
+	| operandStackMap otherInstructions stackDepthToReorder |
 	self assert: generationStack size >= operands size.
+
+	"Maybe there is nothing to do"
 	(generationStack first: operands size) reversed = operands asArray
 		ifTrue: [ ^ self ].
 
-	operandStackMap := Dictionary new.
-	operands do: [ :op |
-			operandStackMap
-				at: op
-				put: (generationStack indexOf: op asLink ifAbsent: [ self error ]) ].
+	"1. Index every value that may have to move, covering the deepest occurrence of each operand."
+	operandStackMap := self stackIndexMapForOperands: operands.
 	stackDepthToReorder := operandStackMap values max.
-	1 to: stackDepthToReorder do: [ :i |
-	operandStackMap at: (generationStack at: i) put: i ].
-	tempNames := (1 to: stackDepthToReorder) collect: [ :idx |
-		             ('swap' , idx asString) asSymbol ].
-	
-	(stackDepthToReorder > 10) ifTrue: [ 
-		'Long stack depth (' trace.
-		stackDepthToReorder trace.
-		') ' trace.
-		methodName traceCr ].
-	
-	"Store all values into temps"
-	opalBytecodeBuilder addTemps: tempNames.
-	tempNames do: [ :n |
-			opalBytecodeBuilder storeTemp: n.
-			opalBytecodeBuilder popTop ].
-	reorderedInstructions := (generationStack first: stackDepthToReorder)
-		                         reversed.
-	stackDepthToReorder timesRepeat: [
-		self abstractPop: generationStack top ].
 
-	"Take care of dups!"
-	otherInstructions := reorderedInstructions asOrderedCollection.
+	"2. Spill the top values into swap temps and pop them abstractly; they are pushed back in order below."
+	otherInstructions := (self storeTopStackValuesIntoSwapTemps:
+		                      stackDepthToReorder) asOrderedCollection.
+
+	"3. Values that are not operands go back first, keeping their relative order (removing one occurrence per operand reference, so duplicated operands are taken care of)."
 	operands do: [ :op | otherInstructions remove: op ].
+	self pushValues: otherInstructions usingIndexMap: operandStackMap.
 
-	"Push all but the ones we care about"
-	otherInstructions do: [ :i |
-			| index |
-			index := operandStackMap at: i.
-			opalBytecodeBuilder pushTemp: ('swap' , index asString) asSymbol.
-			self abstractPush: i ].
-	"Finally push the ones we care about!"
-	operands do: [ :i |
-			| index |
-			index := operandStackMap at: i.
-			opalBytecodeBuilder pushTemp: ('swap' , index asString) asSymbol.
-			self abstractPush: i ].
+	"4. Then the operands themselves, in the order the instruction expects them."
+	self pushValues: operands usingIndexMap: operandStackMap.
 
 	"Let's see if swapping fixed the order"
 	self assert:
@@ -282,6 +265,46 @@ DRTreegraphBytecodeGenerator >> sendMessage: selector fromInstruction: aDRInstru
 	(sendAST ifNotNil: [ sendAST superOf ])
 		ifNil: [ opalBytecodeBuilder send: selector ]
 		ifNotNil: [ :behavior | opalBytecodeBuilder send: selector toSuperOf: behavior ]
+]
+
+{ #category : 'ir-to-target' }
+DRTreegraphBytecodeGenerator >> stackIndexMapForOperands: operands [
+	"Answer a map from each value in the top of the generation stack to its index (1 is the top), covering at least the deepest occurrence of every operand.
+	An operand may occur several times on the stack (duplicated by its pusher for a user referencing it more than once), so the map must be built from the last occurrence of each operand, not just the topmost one."
+
+	| operandStackMap stackDepthToReorder |
+	operandStackMap := Dictionary new.
+	operands do: [ :op |
+			operandStackMap
+				at: op
+				put: (generationStack lastIndexOf: op ifAbsent: [ self error ]) ].
+	stackDepthToReorder := operandStackMap values max.
+	1 to: stackDepthToReorder do: [ :i |
+	operandStackMap at: (generationStack at: i) put: i ].
+	^ operandStackMap
+]
+
+{ #category : 'ir-to-target' }
+DRTreegraphBytecodeGenerator >> storeTopStackValuesIntoSwapTemps: stackDepthToReorder [
+	"Store the top stackDepthToReorder values into swap temps (the top value into swap1, the next into swap2, and so on), pop them from the abstract stack, and answer them from bottom to top."
+
+	| reorderedInstructions tempNames |
+	stackDepthToReorder > 10 ifTrue: [
+			'Long stack depth (' trace.
+			stackDepthToReorder trace.
+			') ' trace.
+			methodName traceCr ].
+	tempNames := (1 to: stackDepthToReorder) collect: [ :idx |
+		             ('swap' , idx asString) asSymbol ].
+	opalBytecodeBuilder addTemps: tempNames.
+	tempNames do: [ :n |
+			opalBytecodeBuilder storeTemp: n.
+			opalBytecodeBuilder popTop ].
+	reorderedInstructions := (generationStack first: stackDepthToReorder)
+		                         reversed.
+	stackDepthToReorder timesRepeat: [
+		self abstractPop: generationStack top ].
+	^ reorderedInstructions
 ]
 
 { #category : 'building' }
@@ -506,7 +529,7 @@ DRTreegraphBytecodeGenerator >> visitInitializeScope: aDRInitializeScope [
 { #category : 'ir-to-target' }
 DRTreegraphBytecodeGenerator >> visitInstruction: aDRInstruction [
 
-	| repush sizeBefore operands userSize users |
+	| repush sizeBefore operands userSize userReferences users |
 	"Make constant values pushed every time instead of fetched from the stack.
 	LoadReceiver and copies of non-instruction values are also pushed every
 	time: they have no side effects, and their users may live in blocks or
@@ -528,6 +551,9 @@ DRTreegraphBytecodeGenerator >> visitInstruction: aDRInstruction [
 		         ifTrue: [ #(  ) ]
 		         ifFalse: [
 		         aDRInstruction users reject: [ :u | u isDRBlockClosure ] ].
+	"A user may reference this instruction several times in its operands. 
+	Each reference	needs its own copy on the stack"
+	userReferences := users sum: [ :u | u operands occurrencesOf: aDRInstruction ].
 
 	sizeBefore := generationStack size.
 
@@ -554,12 +580,12 @@ DRTreegraphBytecodeGenerator >> visitInstruction: aDRInstruction [
 										  DRInitializePragma } includes: aDRInstruction class) not
 										 and: [ aDRInstruction isPush not ] ] ] ]) ifTrue: [
 				opalBytecodeBuilder popTop ].
-			(repush not and: [ users size > 1 ]) ifTrue: [
-				users size - 1 timesRepeat: [ opalBytecodeBuilder pushDup ] ] ].
+			(repush not and: [ userReferences > 1 ]) ifTrue: [
+				userReferences - 1 timesRepeat: [ opalBytecodeBuilder pushDup ] ] ].
 
 	"Push this instruction"
 	userSize := (aDRInstruction isInstruction and: [ repush not ])
-		            ifTrue: [ users size ]
+		            ifTrue: [ userReferences ]
 		            ifFalse: [ 1 ].
 	userSize timesRepeat: [ self abstractPush: aDRInstruction ]
 ]
